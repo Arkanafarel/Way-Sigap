@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Logo Bulat BNPB">
+  <defs>
+    <linearGradient id="bnpbNavy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D3B78"/>
+      <stop offset="100%" stop-color="#08234A"/>
+    </linearGradient>
+    <linearGradient id="bnpbOrange" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF7A1A"/>
+      <stop offset="100%" stop-color="#E65100"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer circle -->
+  <circle cx="60" cy="60" r="58" fill="url(#bnpbNavy)" stroke="#F97316" stroke-width="3"/>
+  <!-- Inner subtle white ring -->
+  <circle cx="60" cy="60" r="51" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.9"/>
+  <!-- BNPB Orange Triangle inside circle -->
+  <polygon points="60,17 98,85 22,85" fill="url(#bnpbOrange)" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Inner Navy Circle Badge -->
+  <circle cx="60" cy="62" r="20" fill="#0A2A57" stroke="#FFFFFF" stroke-width="2.5"/>
+  <!-- BNPB Text -->
+  <text x="60" y="66.5" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="11.5" letter-spacing="0.6" fill="#FFFFFF" text-anchor="middle">BNPB</text>
+</svg>

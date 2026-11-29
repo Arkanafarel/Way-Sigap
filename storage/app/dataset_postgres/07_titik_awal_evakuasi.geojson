@@ -1,0 +1,20 @@
+{
+"type": "FeatureCollection",
+"name": "07_titik_awal_evakuasi",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": 1, "Nama": "Awal_TanjungSenang" }, "geometry": { "type": "Point", "coordinates": [ 105.283244387469594, -5.359774038783273 ] } },
+{ "type": "Feature", "properties": { "id": 2, "Nama": "Awal_LabuhanRatu" }, "geometry": { "type": "Point", "coordinates": [ 105.256831689822477, -5.382459064840354 ] } },
+{ "type": "Feature", "properties": { "id": 3, "Nama": "Awal_Kedaton" }, "geometry": { "type": "Point", "coordinates": [ 105.260152284090552, -5.383405107708874 ] } },
+{ "type": "Feature", "properties": { "id": 4, "Nama": "Awal_WayHalim" }, "geometry": { "type": "Point", "coordinates": [ 105.274264945544303, -5.390063421579735 ] } },
+{ "type": "Feature", "properties": { "id": 5, "Nama": "Awal_Kedamaian" }, "geometry": { "type": "Point", "coordinates": [ 105.284657473959541, -5.414460851588103 ] } },
+{ "type": "Feature", "properties": { "id": 6, "Nama": "Awal_TjKarangTimur" }, "geometry": { "type": "Point", "coordinates": [ 105.273691421258391, -5.414776275025138 ] } },
+{ "type": "Feature", "properties": { "id": 7, "Nama": "Awal_TjKarangPusat" }, "geometry": { "type": "Point", "coordinates": [ 105.252986913823392, -5.41216110141579 ] } },
+{ "type": "Feature", "properties": { "id": 8, "Nama": "TjKarangBarat" }, "geometry": { "type": "Point", "coordinates": [ 105.253398750846813, -5.408712944554257 ] } },
+{ "type": "Feature", "properties": { "id": 9, "Nama": "Awal_Panjang" }, "geometry": { "type": "Point", "coordinates": [ 105.324682089708034, -5.474401900580077 ] } },
+{ "type": "Feature", "properties": { "id": 10, "Nama": "Awal_TB_Barat" }, "geometry": { "type": "Point", "coordinates": [ 105.230749403599347, -5.43608150761595 ] } },
+{ "type": "Feature", "properties": { "id": 11, "Nama": "Awal_TB_Selatan" }, "geometry": { "type": "Point", "coordinates": [ 105.255976272137971, -5.447030216011019 ] } },
+{ "type": "Feature", "properties": { "id": 12, "Nama": "Awal_TB_Timur" }, "geometry": { "type": "Point", "coordinates": [ 105.245985634263363, -5.464149062428613 ] } },
+{ "type": "Feature", "properties": { "id": 13, "Nama": "Awal_BumiWaras" }, "geometry": { "type": "Point", "coordinates": [ 105.280265017088041, -5.441180420249214 ] } }
+]
+}

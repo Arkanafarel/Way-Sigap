@@ -1,0 +1,6 @@
+*
+!private/
+!public/
+!dataset_postgres/
+!dataset_postgres/**
+!.gitignore

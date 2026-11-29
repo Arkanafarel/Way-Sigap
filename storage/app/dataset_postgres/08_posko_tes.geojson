@@ -1,0 +1,12 @@
+{
+"type": "FeatureCollection",
+"name": "08_posko_tes",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "nama_tes": "test_1_rajabasa", "kapasitas_maks": 400, "terisi_saat_ini": 0, "fasilitas": "Tenda Pengungsi, Pos Kesehatan, Dapur Umum, MCK", "status_operasional": "Aktif" }, "geometry": { "type": "Point", "coordinates": [ 105.257327611306891, -5.33249546157896 ] } },
+{ "type": "Feature", "properties": { "nama_tes": "test_2_sukarame", "kapasitas_maks": 350, "terisi_saat_ini": 0, "fasilitas": "Tenda Pengungsi, Pos Kesehatan, Dapur Umum, MCK", "status_operasional": "Aktif" }, "geometry": { "type": "Point", "coordinates": [ 105.310367824795506, -5.38185394756262 ] } },
+{ "type": "Feature", "properties": { "nama_tes": "test_3_enggal", "kapasitas_maks": 500, "terisi_saat_ini": 0, "fasilitas": "Tenda Pengungsi, Pos Kesehatan, Dapur Umum, MCK", "status_operasional": "Aktif" }, "geometry": { "type": "Point", "coordinates": [ 105.265322580241289, -5.425270205149654 ] } },
+{ "type": "Feature", "properties": { "nama_tes": "test_4_kemiling", "kapasitas_maks": 300, "terisi_saat_ini": 0, "fasilitas": "Tenda Pengungsi, Pos Kesehatan, Dapur Umum, MCK", "status_operasional": "Aktif" }, "geometry": { "type": "Point", "coordinates": [ 105.217134636214254, -5.395373931787158 ] } },
+{ "type": "Feature", "properties": { "nama_tes": "test_5_TelukBetungUtara", "kapasitas_maks": 450, "terisi_saat_ini": 0, "fasilitas": "Tenda Pengungsi, Pos Kesehatan, Dapur Umum, MCK", "status_operasional": "Aktif" }, "geometry": { "type": "Point", "coordinates": [ 105.263009028470336, -5.433365082189343 ] } }
+]
+}

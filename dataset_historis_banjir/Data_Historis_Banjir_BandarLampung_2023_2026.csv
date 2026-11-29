@@ -1,0 +1,58 @@
+﻿id,tahun_kejadian,kecamatan,nama_lokasi,latitude,longitude,sumber_referensi,kategori_data
+1,2023,Enggal,Jl. Raden Intan / Simpur Center,-5.4172,105.2598,BPBD Maret 2026 (Kalibrasi Historis 2023),Dataset Primer GeoJSON (37 Titik)
+2,2023,Kedamaian,Kel. Kota Baru / Kebon Jeruk,-5.4055,105.2725,Rekap BPBD & Media Lokal 2023,Referensi Historis BPBD/Media
+3,2023,Kedaton,Kel. Sidodadi / Aliran Way Kuala,-5.3835,105.2635,Rekap BPBD & Media Lokal 2023,Referensi Historis BPBD/Media
+4,2023,Panjang,Kel. Panjang Utara / Way Lunik,-5.4651,105.3185,BPBD Bandar Lampung (Pesisir Panjang 2023),Referensi Historis BPBD/Media
+5,2023,Rajabasa,Jl. Pramuka / Rajabasa Nunyai,-5.3794,105.2465,BPBD Maret 2026 (Kalibrasi Historis 2023),Dataset Primer GeoJSON (37 Titik)
+6,2023,Rajabasa,Kawasan Bawah Flyover Natar-Rajabasa,-5.3534,105.2351,BBWS 2018-2025 (Kalibrasi Historis 2023),Dataset Primer GeoJSON (37 Titik)
+7,2023,Sukarame,Jl. Ryacudu / Perum Korpri,-5.38214,105.29845,BPBD Maret 2026 (Kalibrasi Historis 2023),Dataset Primer GeoJSON (37 Titik)
+8,2023,Sukarame,Perumahan Permata Biru Sukarame,-5.3768,105.2943,BPBD Maret 2026 (Kalibrasi Historis 2023),Dataset Primer GeoJSON (37 Titik)
+9,2023,Tanjungsenang,Kel. Tanjung Senang / Jl. Ratu Dibalau,-5.3525,105.2845,Rekap BPBD & Media Lokal 2023,Referensi Historis BPBD/Media
+10,2023,Telukbetung Selatan,Kel. Pesawahan / Pesisir Teluk Betung,-5.4455,105.2654,BPBD Bandar Lampung (Rob & Luapan Sungai 2023),Referensi Historis BPBD/Media
+11,2023,Way Halim,Kawasan PKOR Way Halim (Sisi Rendah),-5.3862,105.2824,BPBD Maret 2026 (Kalibrasi Historis 2023),Dataset Primer GeoJSON (37 Titik)
+12,2024,Bumiwaras,Kel. Bumi Waras / Garuntang,-5.4438,105.2789,Pusdalops BPBD & ANTARA Lampung (Feb 2024),Referensi Historis BPBD/Media
+13,2024,Kedamaian,Jl. Antasari (Bawah Flyover Kalibalok),-5.4032,105.2815,BPBD Maret 2026 (Kalibrasi Historis 2024),Dataset Primer GeoJSON (37 Titik)
+14,2024,Kedamaian,Bantaran Way Balau Kedamaian,-5.4156,105.2782,BBWS 2018-2025 (Kalibrasi Historis 2024),Dataset Primer GeoJSON (37 Titik)
+15,2024,Kedamaian,Jl. Ridwan Rais / Kalibalau Kencana,-5.4018,105.2896,BPBD Maret 2026 (Kalibrasi Historis 2024),Dataset Primer GeoJSON (37 Titik)
+16,2024,Sukabumi,Kawasan Campang Raya,-5.4051,105.3021,BPBD Maret 2026 (Kalibrasi Historis 2024),Dataset Primer GeoJSON (37 Titik)
+17,2024,Telukbetung Selatan,Kel. Kota Karang / Perwata,-5.4555,105.2495,Pusdalops BPBD & detikSumbagsel (Feb 2024),Referensi Historis BPBD/Media
+18,2024,Telukbetung Utara,Kel. Sumur Putri / Kupang Kota,-5.4295,105.2615,Pusdalops BPBD & ANTARA Lampung (Feb 2024),Referensi Historis BPBD/Media
+19,2025,Enggal,Bantaran Way Kuala / Enggal,-5.4211,105.2634,BBWS 2018-2025 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+20,2025,Enggal,Jl. Tulang Bawang / Enggal,-5.4195,105.2612,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+21,2025,Enggal,Kawasan Pelita / Pahoman,-5.4264,105.2659,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+22,2025,Kedamaian,Kawasan Bumi Asri Kedamaian,-5.4124,105.2839,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+23,2025,Kedaton,Jl. Sultan Agung / Sepang Jaya,-5.3812,105.2685,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+24,2025,Panjang,Kel. Way Laga / Jl. Soekarno-Hatta,-5.4651,105.3185,Pusdalops PB BPBD (Rekap 16 Kecamatan Jan 2025),Referensi Historis BPBD/Media
+25,2025,Sukabumi,Jl. Pangeran Tirtayasa,-5.3982,105.3084,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+26,2025,Sukabumi,DAS Way Galih / Sukabumi Indah,-5.3964,105.2978,BBWS 2018-2025 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+27,2025,Sukarame,Jl. Endro Suratmin,-5.3891,105.2912,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+28,2025,Sukarame,Kawasan Way Dadi / UIN Raden Intan,-5.3802,105.3015,BBWS 2018-2025 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+29,2025,Tanjungkarang Barat,Jl. Imam Bonjol / Tanjungkarang Barat,-5.4023,105.2421,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+30,2025,Tanjungkarang Barat,Kawasan Gedong Air / Sukadanaham,-5.4081,105.2368,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+31,2025,Tanjungkarang Pusat,Kawasan Kelapa Tiga Permai,-5.4104,105.2449,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+32,2025,Tanjungkarang Pusat,Jl. Teuku Umar / Pasir Gintung,-5.4065,105.2564,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+33,2025,Tanjungsenang,Kel. Way Kandis / Perumnas Way Kandis,-5.3525,105.2845,Pusdalops PB BPBD (Rekap 16 Kecamatan Jan 2025),Referensi Historis BPBD/Media
+34,2025,Way Halim,Jl. Ki Maja / Way Halim Permai,-5.3845,105.2789,BPBD Maret 2026 (Kalibrasi Historis 2025),Dataset Primer GeoJSON (37 Titik)
+35,2026,Bumiwaras,Kel. Bumi Waras / Garuntang,-5.4438,105.2789,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+36,2026,Enggal,Jl. Jenderal Sudirman / Rawa Laut,-5.4238,105.2681,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+37,2026,Enggal,Jl. Kartini / Tanjungkarang Pusat,-5.4148,105.2589,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+38,2026,Kedamaian,Jl. Hayam Wuruk / Kedamaian,-5.4089,105.2764,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+39,2026,Kedamaian,Jl. Gajah Mada / Tanjung Agung Raya,-5.4112,105.2718,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+40,2026,Kedamaian,Jl. Pulau Sebesi,-5.3915,105.2856,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+41,2026,Kedamaian,Kel. Kota Baru / Kebon Jeruk,-5.4055,105.2725,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+42,2026,Kedaton,Kel. Sidodadi / Aliran Way Kuala,-5.3835,105.2635,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+43,2026,Panjang,Kel. Panjang Utara / Way Lunik,-5.4651,105.3185,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+44,2026,Rajabasa,Jl. Z.A. Pagar Alam (Depan Terminal Rajabasa),-5.3608,105.2425,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+45,2026,Rajabasa,Jl. Indra Bangsawan / Rajabasa Raya,-5.3562,105.2389,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+46,2026,Sukabumi,Kawasan Nusantara Permai Sukabumi,-5.3945,105.3142,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+47,2026,Sukarame,Jl. Soekarno Hatta (Bypass Way Halim),-5.3785,105.2841,BBWS 2018-2025 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+48,2026,Tanjungkarang Barat,Jl. Imam Bonjol / Tanjungkarang Barat,-5.4023,105.2421,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+49,2026,Tanjungkarang Pusat,Jl. Cut Nyak Dien / Durian Payung,-5.4159,105.2475,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+50,2026,Tanjungkarang Pusat,Kawasan Kaliawi / Tanjungkarang Pusat,-5.4119,105.2512,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
+51,2026,Tanjungkarang Timur,Wilayah Terdampak Kec. Tanjungkarang Timur,-5.41409,105.27087,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+52,2026,Tanjungsenang,Kel. Tanjung Senang / Jl. Ratu Dibalau,-5.3525,105.2845,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+53,2026,Telukbetung Selatan,Kel. Pesawahan / Pesisir Teluk Betung,-5.4455,105.2654,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+54,2026,Telukbetung Selatan,Kel. Kota Karang / Perwata,-5.4555,105.2495,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+55,2026,Telukbetung Timur,Wilayah Terdampak Kec. Telukbetung Timur,-5.47175,105.24581,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+56,2026,Telukbetung Utara,Kel. Sumur Putri / Kupang Kota,-5.4295,105.2615,BPBD Bandar Lampung (Rekap 16 Kecamatan 2026),Validasi Historis BPBD 2026
+57,2026,Way Halim,Perumnas Way Halim / Jl. Griya Utama,-5.3898,105.2752,BPBD Maret 2026 (Kalibrasi Historis 2026),Dataset Primer GeoJSON (37 Titik)
