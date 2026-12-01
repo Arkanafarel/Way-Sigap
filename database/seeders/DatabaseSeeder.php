@@ -52,7 +52,7 @@ class DatabaseSeeder extends Seeder {
             $p = $f['properties'];
             $g = $f['geometry'];
             $c = ($g['type'] === 'MultiPoint') ? $g['coordinates'][0] : $g['coordinates'];
-            $tahunList = [2023, 2024, 2025, 2025, 2026];
+            $tahunList = [2022, 2023, 2024, 2025, 2026];
             $tahun = $p['Tahun'] ?? $p['tahun'] ?? $tahunList[$i % count($tahunList)];
             DB::table('titik_banjirs')->insert([
                 'nama_lokasi' => $p['Lokasi'] ?? $p['Kecamatan'] ?? $p['NAMOBJ'] ?? ('Titik Banjir #' . ($i+1)),
@@ -101,5 +101,7 @@ class DatabaseSeeder extends Seeder {
                 'created_at' => now(), 'updated_at' => now()
             ]);
         }
+
+        $this->call(CurahHujanSeeder::class);
     }
 }

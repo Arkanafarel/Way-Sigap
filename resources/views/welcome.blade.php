@@ -10,6 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     html, body {
       height: 100%;
@@ -201,6 +202,34 @@
         </div>
       </div>
 
+      <!-- ANALISIS RUNTUN WAKTU CURAH HUJAN (CHIRPS) & KEJADIAN BANJIR -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-slate-50 border-b border-slate-200 px-3.5 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+            <h2 class="font-bold text-xs text-[#0b2545] uppercase tracking-wide">Tren CHIRPS &amp; Kejadian Banjir</h2>
+          </div>
+          <span id="badgeJumlahPeriodeCH" class="text-[10px] bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-full font-bold">10 Periode</span>
+        </div>
+        <div class="p-3.5 space-y-2.5">
+          <select id="selectKecamatanTren" onchange="muatTrenCurahHujan()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
+            <option value="ALL">Semua Wilayah (Rata-rata Kota)</option>
+          </select>
+          <div class="relative h-44 bg-slate-50/60 border border-slate-200 rounded-lg p-2">
+            <canvas id="chartTrenCurahHujan"></canvas>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="bukaModalCurahHujan()" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#f26522] hover:bg-[#d95316] text-white font-semibold text-xs shadow-sm transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              Tambah Periode (Demo)
+            </button>
+            <button id="btnHapusSimulasiCH" onclick="hapusPeriodeSimulasiAktif()" class="hidden py-2 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[11px] transition" title="Hapus periode simulasi aktif">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- FILTER DATA HISTORIS BANJIR -->
       <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div class="bg-slate-50 border-b border-slate-200 px-3.5 py-2.5 flex items-center justify-between">
@@ -208,16 +237,17 @@
             <span class="w-2 h-2 rounded-full bg-rose-500"></span>
             <h2 class="font-bold text-xs text-[#0b2545] uppercase tracking-wide">Filter Historis Banjir</h2>
           </div>
-          <span class="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full font-bold">Time-Series</span>
+          <span class="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full font-bold">5+ Periode</span>
         </div>
         <div class="p-3.5 space-y-2.5">
           <div class="grid grid-cols-2 gap-2">
             <select id="filterTahun" onchange="muatBanjir()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
-              <option value="all">Semua (2023–2026)</option>
+              <option value="all">Semua (2022–2026)</option>
               <option value="2026">Tahun 2026</option>
               <option value="2025">Tahun 2025</option>
               <option value="2024">Tahun 2024</option>
               <option value="2023">Tahun 2023</option>
+              <option value="2022">Tahun 2022</option>
             </select>
             <select id="filterModeTahun" onchange="muatBanjir()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
               <option value="kumulatif">Kumulatif s.d. Tahun</option>
@@ -252,6 +282,16 @@
           <svg class="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </summary>
         <div class="p-3.5 space-y-2 text-xs">
+          <div class="pb-1.5 border-b border-slate-100 space-y-1.5">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center font-semibold text-[#0b2545]"><input type="checkbox" id="chkLayerCurahHujan" checked onchange="toggleCurahHujanLayer(this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Curah Hujan Bulanan (BMKG/CHIRPS)</span>
+              <span class="flex gap-0.5"><i class="w-2 h-2 rounded-sm bg-[#dbeafe] border border-slate-300"></i><i class="w-2 h-2 rounded-sm bg-[#93c5fd]"></i><i class="w-2 h-2 rounded-sm bg-[#3b82f6]"></i><i class="w-2 h-2 rounded-sm bg-[#1d4ed8]"></i><i class="w-2 h-2 rounded-sm bg-[#1e3a8a]"></i></span>
+            </label>
+            <div class="flex items-center gap-2 pl-6">
+              <span class="text-[10px] text-slate-400">Opasitas</span>
+              <input type="range" id="sliderOpasitasCH" min="20" max="95" value="72" oninput="if(layers.curahHujan) layers.curahHujan.setStyle({fillOpacity: this.value/100})" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer accent-[#0e3468]">
+            </div>
+          </div>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
             <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('rute', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jalur Evakuasi Utama</span>
             <span class="w-5 h-1 rounded-full bg-blue-700"></span>
@@ -270,7 +310,7 @@
           </label>
           <div class="pt-1 pb-1.5 border-y border-slate-100 space-y-1.5">
             <label class="flex items-center justify-between cursor-pointer">
-              <span class="flex items-center"><input type="checkbox" checked onchange="toggleLayer('zona', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Zona Kerawanan Banjir</span>
+              <span class="flex items-center"><input type="checkbox" id="chkLayerZona" checked onchange="toggleLayer('zona', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Zona Kerawanan Banjir</span>
               <span class="flex gap-0.5"><i class="w-2.5 h-2.5 rounded-sm bg-red-500"></i><i class="w-2.5 h-2.5 rounded-sm bg-yellow-400"></i><i class="w-2.5 h-2.5 rounded-sm bg-green-500"></i></span>
             </label>
             <div class="flex items-center gap-2 pl-6">
@@ -306,9 +346,47 @@
         </svg>
       </button>
 
+      <!-- Floating Time Slider Curah Hujan Bulanan (CHIRPS) -->
+      <div id="panelTimeSliderCH" class="absolute top-3 right-3 left-14 md:left-auto z-[450] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-lg px-3.5 py-2.5 md:min-w-[430px] max-w-xl">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-sky-600 shrink-0"></span>
+            <span class="text-[11px] font-extrabold text-[#0b2545] uppercase tracking-wide truncate">Curah Hujan (BMKG WMO 96293)</span>
+            <span id="labelPeriodeCH" class="px-2 py-0.5 rounded-md bg-[#0b2545] text-white text-[11px] font-bold tracking-wide">2026-10</span>
+            <span id="badgeStatusCH" class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold uppercase">Data Asli</span>
+          </div>
+          <button onclick="bukaModalCurahHujan()" class="px-2 py-1 rounded-md bg-[#f26522] hover:bg-[#d95316] text-white text-[10px] font-bold shadow-xs shrink-0 transition">
+            + Input Periode
+          </button>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button id="btnPlayCH" onclick="togglePlayCH()" title="Putar / Jeda Animasi Time-Series" class="w-7 h-7 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white flex items-center justify-center shrink-0 shadow-xs transition">
+            <svg id="iconPlayCH" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="iconPauseCH" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <input id="sliderPeriodeCH" type="range" min="0" max="9" value="9" oninput="onSliderCurahHujan(this.value)" class="flex-1 h-1.5 bg-slate-200 rounded-lg cursor-pointer accent-[#f26522]">
+          <span id="statRataCH" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Rata-rata: - mm</span>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1 px-0.5">
+          <span id="labelAwalPeriodeCH">2026-01</span>
+          <span id="labelInfoPeriodeCH" class="text-slate-500 font-medium">Geser atau tekan Play untuk animasi bulanan</span>
+          <span id="labelAkhirPeriodeCH">2026-10</span>
+        </div>
+      </div>
+
       <!-- Legenda Ringkas Portal WebGIS -->
       <div class="hidden sm:block absolute bottom-6 left-3 z-[450] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-lg px-3.5 py-2.5 text-[11px] text-slate-700 max-w-xs">
         <div class="font-bold text-[#0b2545] text-[10px] uppercase tracking-wider mb-1.5 border-b border-slate-100 pb-1">Legenda Peta WAY-SIGAP</div>
+        <div class="mb-2 pb-1.5 border-b border-slate-100">
+          <div class="text-[10px] font-bold text-slate-600 mb-1">Curah Hujan CHIRPS (mm/bulan)</div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#dbeafe] border border-slate-300 inline-block"></span> &lt; 100 (Sangat Rendah)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#93c5fd] inline-block"></span> 100 – 175 (Rendah)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#3b82f6] inline-block"></span> 175 – 250 (Sedang)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#1d4ed8] inline-block"></span> 250 – 325 (Tinggi)</div>
+            <div class="flex items-center gap-1.5 col-span-2"><span class="w-3 h-2.5 rounded-xs bg-[#1e3a8a] inline-block"></span> &gt; 325 (Sangat Tinggi)</div>
+          </div>
+        </div>
         <div class="grid grid-cols-2 gap-x-4 gap-y-1">
           <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> Titik Banjir</div>
           <div class="flex items-center gap-1.5"><span class="px-1 bg-blue-600 text-white text-[8px] font-bold rounded">TES</span> Posko TES</div>
@@ -368,6 +446,87 @@
           <button onclick="tutupModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
           <button onclick="simpanModal()" class="px-4 py-2 text-xs font-semibold bg-[#0e3468] hover:bg-[#09203f] text-white rounded-lg shadow-sm transition">Simpan ke PostgreSQL</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Demo: Tambah Periode Curah Hujan Baru (Form / Upload CSV) -->
+  <div id="modalCurahHujan" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1100] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+      <div class="bg-[#0b2545] text-white px-5 py-3.5 border-b-2 border-[#f26522] flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-sm">Tambah Periode Curah Hujan Baru (Demo Runtun Waktu)</h3>
+          <p class="text-[11px] text-slate-300">Data baru langsung memperbarui peta koroplet, Time Slider, dan grafik tren secara real-time.</p>
+        </div>
+        <button onclick="tutupModalCurahHujan()" class="text-slate-300 hover:text-white text-xl leading-none ml-3">&times;</button>
+      </div>
+
+      <!-- Tab Switcher Form vs CSV -->
+      <div class="px-5 pt-3 border-b border-slate-200 flex gap-2 bg-slate-50 shrink-0">
+        <button id="tabChForm" onclick="setTabCH('form')" class="px-3.5 py-2 text-xs font-bold border-b-2 border-[#f26522] text-[#0b2545]">Input Form 20 Kecamatan</button>
+        <button id="tabChCsv" onclick="setTabCH('csv')" class="px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Upload / Import CSV</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto scroll-slim space-y-3.5 flex-1">
+        <div id="chModalAlert" class="hidden p-2.5 rounded-lg text-xs font-semibold"></div>
+
+        <!-- Panel Tab 1: Form Input -->
+        <div id="panelChForm" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Periode Baru (YYYY-MM)</label>
+              <input type="text" id="chInputPeriode" value="2026-11" placeholder="2026-11" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-[#0b2545] focus:border-[#0e3468] outline-none">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Status / Label Keterangan</label>
+              <select id="chInputKeterangan" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 focus:border-[#0e3468] outline-none">
+                <option value="SIMULASI">SIMULASI (Demo Presentasi)</option>
+                <option value="Data Asli (CHIRPS v2.0)">Data Asli (CHIRPS v2.0)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Pengisi Cepat 20 Kecamatan -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-600">Isi Cepat (mm/bln):</span>
+              <input type="number" id="chNilaiDasar" value="320" min="0" max="1500" class="w-24 px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-800">
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="isiCepatKecamatanCH(true)" class="px-2.5 py-1.5 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white text-[11px] font-semibold transition">Terapkan + Variasi</button>
+              <button type="button" onclick="isiCepatKecamatanCH(false)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold transition">Samakan Semua</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-1.5">Nilai Curah Hujan per Kecamatan (mm/bulan)</div>
+            <div id="chGridKecamatan" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto scroll-slim pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Panel Tab 2: Upload CSV -->
+        <div id="panelChCsv" class="hidden space-y-3">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-xs text-slate-700 space-y-1.5">
+            <div class="font-bold text-[#0b2545]">Format File CSV yang Didukung</div>
+            <p>Header kolom: <code class="bg-white px-1.5 py-0.5 rounded border border-sky-200 font-mono text-[11px]">nama_kecamatan,periode,curah_hujan_mm,keterangan</code></p>
+            <p class="text-[11px] text-slate-600">Contoh baris: <code class="font-mono">"KEMILING",2026-11,365.4,SIMULASI</code></p>
+            <div class="pt-1">
+              <a id="linkTemplateCsvCH" href="/api/curah-hujan/template-csv?periode=2026-11" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-[#0e3468] font-bold text-[11px] transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Unduh Template CSV (2026-11)
+              </a>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Pilih File CSV (.csv)</label>
+            <input type="file" id="chCsvFile" accept=".csv,text/csv" class="w-full mt-1.5 block text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#0e3468] file:text-white hover:file:bg-[#09203f] border border-slate-300 rounded-lg cursor-pointer">
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+        <button type="button" onclick="tutupModalCurahHujan()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition">Batal</button>
+        <button type="button" id="btnSimpanCH" onclick="simpanPeriodeCurahHujan()" class="px-4 py-2 text-xs font-bold bg-[#f26522] hover:bg-[#d95316] text-white rounded-lg shadow-sm transition">Simpan &amp; Perbarui Peta</button>
       </div>
     </div>
   </div>
@@ -533,7 +692,10 @@
       const zona = await (await fetch('/api/layers/zona')).json();
       layers.zona = L.geoJSON(zona, {
         style: f => ({ color: '#475569', weight: 0.5, fillColor: warnaZona(f.properties), fillOpacity: 0.5 })
-      }).addTo(map);
+      });
+      if (document.getElementById('chkLayerZona')?.checked) {
+        layers.zona.addTo(map);
+      }
 
       // 3. Jaringan Sungai
       const sungai = await (await fetch('/api/layers/sungai')).json();
@@ -696,11 +858,19 @@
 
     function highlightPoligonKecamatan(daftarNamaKec) {
       if (!layers.kecamatan) return;
+      const choroplethAktif = document.getElementById('chkLayerCurahHujan')?.checked && layers.curahHujan && map.hasLayer(layers.curahHujan);
       const setTerdampak = new Set(daftarNamaKec.map(n => n.toUpperCase().replace(/^KEC\.?\s*/i, '').trim()));
       layers.kecamatan.eachLayer(l => {
         const rawNama = l.feature?.properties?.nama_kecamatan || '';
         const nama = rawNama.toUpperCase().replace(/^KEC\.?\s*/i, '').trim();
-        if (setTerdampak.has(nama)) {
+        if (choroplethAktif) {
+          l.setStyle({
+            color: setTerdampak.has(nama) ? '#0f172a' : '#475569',
+            weight: setTerdampak.has(nama) ? 1.8 : 1.0,
+            fillColor: '#ffffff',
+            fillOpacity: 0
+          });
+        } else if (setTerdampak.has(nama)) {
           l.setStyle({
             color: '#be123c',
             weight: 3,
@@ -743,7 +913,7 @@
       const boxRekap = document.getElementById('ringkasanWilayahHistoris');
       if (boxRekap) {
         const entries = Object.entries(rekapKec).sort((a,b) => b[1] - a[1]);
-        const labelPeriode = thn === 'all' ? 'Semua Tahun (2023–2026)' : (mod === 'kumulatif' ? `Tahun 2023 s.d. ${thn}` : `Khusus Tahun ${thn}`);
+        const labelPeriode = thn === 'all' ? 'Semua Tahun (2022–2026)' : (mod === 'kumulatif' ? `Tahun 2022 s.d. ${thn}` : `Khusus Tahun ${thn}`);
         boxRekap.innerHTML = `<div class="font-bold text-rose-800 mb-1.5">${labelPeriode}: ${data.features.length} Titik di ${entries.length} Wilayah</div>` +
           (entries.length ? entries.map(([k, jml]) => `<span class="inline-block bg-rose-50 border border-rose-200 text-rose-900 px-1.5 py-0.5 rounded mr-1 mb-1 font-medium">${k} (${jml})</span>`).join('') : '<span class="text-slate-400">Tidak ada kejadian tercatat pada periode ini.</span>');
       }
@@ -785,7 +955,12 @@
 
     async function hapusItem(tipe, id) {
       await fetch(`/api/${tipe}/${id}`, { method: 'DELETE' });
-      tipe === 'tes' ? muatTES() : muatBanjir();
+      if (tipe === 'tes') {
+        muatTES();
+      } else {
+        await muatBanjir();
+        muatTrenCurahHujan();
+      }
     }
 
     map.on('click', async e => {
@@ -855,20 +1030,434 @@
           body: JSON.stringify({
             nama_lokasi: document.getElementById('mNama').value || 'Titik Banjir Baru',
             keterangan: document.getElementById('mKet').value || 'Input Web GIS',
+            periode: periodesCH[indexPeriodeCH] || '2026-10',
             lat, lng
           })
         });
         await muatBanjir();
+        muatTrenCurahHujan();
       }
       tutupModal();
     }
 
-    function toggleLayer(k, v) { if (layers[k]) v ? layers[k].addTo(map) : map.removeLayer(layers[k]); }
+    function toggleLayer(k, v) {
+      if (!layers[k]) return;
+      v ? layers[k].addTo(map) : map.removeLayer(layers[k]);
+      if (layers.sungai && map.hasLayer(layers.sungai) && layers.sungai.bringToFront) layers.sungai.bringToFront();
+      if (layers.rute && map.hasLayer(layers.rute) && layers.rute.bringToFront) layers.rute.bringToFront();
+      if (layers.titikAwal && map.hasLayer(layers.titikAwal) && layers.titikAwal.bringToFront) layers.titikAwal.bringToFront();
+    }
     function resetView() { syncMapSize(); map.setView([-5.425, 105.265], 12); }
+
+    // =========================================================
+    // DINAMIS TIME-SERIES CURAH HUJAN CHIRPS (KOROPLET + SLIDER + CHART.JS + DEMO)
+    // =========================================================
+    let periodesCH = [];
+    let indexPeriodeCH = 0;
+    let timerPlayCH = null;
+    let chartTrenCH = null;
+    let daftarKecamatanCH = [];
+    let tabChAktif = 'form';
+    let lastTrenData = null;
+
+    function warnaCurahHujan(mm) {
+      if (mm >= 325) return '#1e3a8a';
+      if (mm >= 250) return '#1d4ed8';
+      if (mm >= 175) return '#3b82f6';
+      if (mm >= 100) return '#93c5fd';
+      return '#dbeafe';
+    }
+
+    async function muatCurahHujan(periodeDipilih = null) {
+      if (!map.getPane('paneChoropleth')) {
+        map.createPane('paneChoropleth');
+        map.getPane('paneChoropleth').style.zIndex = 396;
+      }
+
+      const url = periodeDipilih ? `/api/curah-hujan?periode=${encodeURIComponent(periodeDipilih)}` : '/api/curah-hujan';
+      const data = await (await fetch(url)).json();
+
+      periodesCH = data.periodes || [];
+      const periodeAktif = data.periode || (periodesCH.length ? periodesCH[periodesCH.length - 1] : '2026-10');
+      indexPeriodeCH = Math.max(0, periodesCH.indexOf(periodeAktif));
+
+      // Sinkronkan Time Slider
+      const slider = document.getElementById('sliderPeriodeCH');
+      if (slider && periodesCH.length > 0) {
+        slider.min = 0;
+        slider.max = periodesCH.length - 1;
+        slider.value = indexPeriodeCH;
+        document.getElementById('labelAwalPeriodeCH').innerText = periodesCH[0];
+        document.getElementById('labelAkhirPeriodeCH').innerText = periodesCH[periodesCH.length - 1];
+      }
+
+      document.getElementById('labelPeriodeCH').innerText = periodeAktif;
+      document.getElementById('badgeJumlahPeriodeCH').innerText = `${periodesCH.length} Periode`;
+      document.getElementById('statRataCH').innerText = `Rata-rata: ${data.summary?.avg_mm ?? '-'} mm`;
+
+      const ket = data.summary?.keterangan || 'Data Asli (CHIRPS v2.0)';
+      const isSimulasi = ket.toUpperCase().includes('SIMULASI');
+      const badgeStatus = document.getElementById('badgeStatusCH');
+      badgeStatus.innerText = isSimulasi ? 'SIMULASI' : 'Data Asli';
+      badgeStatus.className = isSimulasi
+        ? 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-extrabold uppercase'
+        : 'px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold uppercase';
+
+      const btnReset = document.getElementById('btnHapusSimulasiCH');
+      if (btnReset) btnReset.classList.toggle('hidden', !isSimulasi);
+
+      if (layers.curahHujan) map.removeLayer(layers.curahHujan);
+      const opasitas = (parseInt(document.getElementById('sliderOpasitasCH')?.value || '72', 10)) / 100;
+
+      layers.curahHujan = L.geoJSON(data, {
+        pane: 'paneChoropleth',
+        style: f => ({
+          color: '#0f172a',
+          weight: 1.2,
+          fillColor: warnaCurahHujan(Number(f.properties.curah_hujan_mm || 0)),
+          fillOpacity: opasitas
+        }),
+        onEachFeature: (f, l) => {
+          const p = f.properties;
+          const simBadge = String(p.keterangan || '').toUpperCase().includes('SIMULASI')
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">SIMULASI</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-bold">Data Asli</span>';
+
+          l.bindTooltip(`<b>Kec. ${p.nama_kecamatan}</b><br>${p.curah_hujan_mm} mm/bln (${p.periode})`, { sticky: true });
+          l.bindPopup(`
+            <div class="text-xs space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <b class="text-sm text-[#0b2545]">Kec. ${p.nama_kecamatan}</b>
+                ${simBadge}
+              </div>
+              <div>Periode: <b>${p.periode}</b></div>
+              <div>Curah Hujan: <b class="text-blue-700">${p.curah_hujan_mm} mm/bulan</b></div>
+              <div>Kelas: <b>${p.kelas_hujan}</b></div>
+              <div>Risiko Historis: <b>${p.tingkat_risiko_wilayah}</b> (${p.jml_titik_banjir} titik)</div>
+            </div>
+          `);
+
+          l.on('click', () => {
+            if (aksi) return;
+            document.getElementById('infoWilayahKosong').classList.add('hidden');
+            const box = document.getElementById('infoWilayahIsi');
+            box.classList.remove('hidden');
+            const badge = p.tingkat_risiko_wilayah === 'Tinggi' ? 'bg-rose-100 text-rose-700' : (p.tingkat_risiko_wilayah === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+            box.innerHTML = `
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span class="font-extrabold text-sm text-[#0b2545]">Kec. ${p.nama_kecamatan}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">Risiko ${p.tingkat_risiko_wilayah}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                  <span class="text-[10px] text-slate-500 block">Curah Hujan (${p.periode})</span>
+                  <b class="text-sm text-blue-700">${p.curah_hujan_mm} mm/bln</b>
+                </div>
+                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                  <span class="text-[10px] text-slate-500 block">Kejadian Banjir</span>
+                  <b class="text-sm text-rose-600">${p.jml_titik_banjir} Titik</b>
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-500 pt-1">Kelas: <b>${p.kelas_hujan}</b> • ${p.keterangan}</div>
+            `;
+          });
+        }
+      });
+
+      if (document.getElementById('chkLayerCurahHujan')?.checked) {
+        layers.curahHujan.addTo(map);
+      }
+      muatBanjirStyleRefresh();
+      if (lastTrenData) renderChartTrenCH(lastTrenData);
+    }
+
+    function muatBanjirStyleRefresh() {
+      const boxRekap = document.getElementById('ringkasanWilayahHistoris');
+      if (layers.kecamatan && boxRekap) {
+        const spans = boxRekap.querySelectorAll('span.inline-block');
+        const namaList = Array.from(spans).map(s => s.innerText.replace(/\s*\(\d+\)$/, '').trim());
+        highlightPoligonKecamatan(namaList);
+      }
+    }
+
+    function toggleCurahHujanLayer(aktif) {
+      if (layers.curahHujan) {
+        aktif ? layers.curahHujan.addTo(map) : map.removeLayer(layers.curahHujan);
+      }
+      const panelSlider = document.getElementById('panelTimeSliderCH');
+      if (panelSlider) panelSlider.classList.toggle('opacity-60', !aktif);
+      muatBanjirStyleRefresh();
+    }
+
+    function onSliderCurahHujan(val) {
+      const idx = parseInt(val, 10);
+      if (periodesCH[idx]) {
+        muatCurahHujan(periodesCH[idx]);
+      }
+    }
+
+    function togglePlayCH() {
+      const iconPlay = document.getElementById('iconPlayCH');
+      const iconPause = document.getElementById('iconPauseCH');
+      if (timerPlayCH) {
+        clearInterval(timerPlayCH);
+        timerPlayCH = null;
+        iconPlay.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+        return;
+      }
+      if (!periodesCH.length) return;
+      iconPlay.classList.add('hidden');
+      iconPause.classList.remove('hidden');
+      timerPlayCH = setInterval(() => {
+        indexPeriodeCH = (indexPeriodeCH + 1) % periodesCH.length;
+        muatCurahHujan(periodesCH[indexPeriodeCH]);
+      }, 1300);
+    }
+
+    async function muatTrenCurahHujan() {
+      const kec = document.getElementById('selectKecamatanTren')?.value || 'ALL';
+      const res = await (await fetch(`/api/curah-hujan/tren?kecamatan=${encodeURIComponent(kec)}`)).json();
+      lastTrenData = res;
+
+      if (res.daftar_kecamatan && res.daftar_kecamatan.length) {
+        daftarKecamatanCH = res.daftar_kecamatan;
+        const sel = document.getElementById('selectKecamatanTren');
+        if (sel && sel.options.length <= 1) {
+          res.daftar_kecamatan.forEach(nama => {
+            const opt = document.createElement('option');
+            opt.value = nama;
+            opt.text = `Kec. ${nama}`;
+            sel.appendChild(opt);
+          });
+        }
+      }
+
+      renderChartTrenCH(res);
+    }
+
+    function renderChartTrenCH(data) {
+      const canvas = document.getElementById('chartTrenCurahHujan');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const periodeAktif = periodesCH[indexPeriodeCH] || '';
+      const barColors = (data.labels || []).map((lbl, i) => {
+        if (lbl === periodeAktif) return '#f26522';
+        const isSim = String((data.keterangan_per_periode || [])[i] || '').toUpperCase().includes('SIMULASI');
+        return isSim ? '#f59e0b' : '#1d4ed8';
+      });
+
+      if (chartTrenCH) {
+        chartTrenCH.destroy();
+      }
+
+      chartTrenCH = new Chart(canvas.getContext('2d'), {
+        data: {
+          labels: data.labels || [],
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Curah Hujan (mm/bln)',
+              data: data.curah_hujan_avg || [],
+              backgroundColor: barColors,
+              borderRadius: 4,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Kejadian Banjir (titik)',
+              data: data.kejadian_banjir || [],
+              borderColor: '#e11d48',
+              backgroundColor: '#e11d48',
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.25,
+              yAxisID: 'y1',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: true,
+              labels: { boxWidth: 10, font: { size: 10 } }
+            },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  const ket = (data.keterangan_per_periode || [])[idx] || '';
+                  return ket ? `Sumber: ${ket}` : '';
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { font: { size: 9 }, maxRotation: 45 } },
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              ticks: { font: { size: 9 } },
+              title: { display: true, text: 'mm', font: { size: 9 } }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              grid: { drawOnChartArea: false },
+              ticks: { stepSize: 1, font: { size: 9 } },
+              title: { display: true, text: 'Titik', font: { size: 9 } }
+            }
+          }
+        }
+      });
+    }
+
+    function hitungPeriodeBerikutnya() {
+      if (!periodesCH.length) return '2026-11';
+      const last = periodesCH[periodesCH.length - 1];
+      const [yStr, mStr] = last.split('-');
+      let y = parseInt(yStr, 10), m = parseInt(mStr, 10) + 1;
+      if (m > 12) { m = 1; y++; }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function setTabCH(tab) {
+      tabChAktif = tab;
+      document.getElementById('panelChForm').classList.toggle('hidden', tab !== 'form');
+      document.getElementById('panelChCsv').classList.toggle('hidden', tab !== 'csv');
+      document.getElementById('tabChForm').className = tab === 'form'
+        ? 'px-3.5 py-2 text-xs font-bold border-b-2 border-[#f26522] text-[#0b2545]'
+        : 'px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      document.getElementById('tabChCsv').className = tab === 'csv'
+        ? 'px-3.5 py-2 text-xs font-bold border-b-2 border-[#f26522] text-[#0b2545]'
+        : 'px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+    }
+
+    function renderGridKecamatanCH(nilaiDasar = 320, pakaiVariasi = true) {
+      const grid = document.getElementById('chGridKecamatan');
+      if (!grid) return;
+      const list = daftarKecamatanCH.length ? daftarKecamatanCH : [
+        'BUMIWARAS','ENGGAL','KEDAMAIAN','KEDATON','KEMILING','LABUHANRATU','LANGKAPURA',
+        'PANJANG','RAJABASA','SUKABUMI','SUKARAME','TANJUNGKARANG BARAT','TANJUNGKARANG PUSAT',
+        'TANJUNGKARANG TIMUR','TANJUNGSENANG','TELUKBETUNG BARAT','TELUKBETUNG SELATAN',
+        'TELUKBETUNG TIMUR','TELUKBETUNG UTARA','WAYHALIM'
+      ];
+      grid.innerHTML = list.map((nama, idx) => {
+        const val = pakaiVariasi
+          ? (nilaiDasar * (0.88 + ((idx % 7) * 0.045))).toFixed(1)
+          : Number(nilaiDasar).toFixed(1);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-slate-700 truncate">${nama}</span>
+            <input type="number" step="0.1" min="0" data-kec="${nama}" value="${val}" class="ch-kec-input w-20 px-2 py-1 border border-slate-300 rounded text-xs font-bold text-right text-[#0b2545]">
+          </div>
+        `;
+      }).join('');
+    }
+
+    function isiCepatKecamatanCH(pakaiVariasi) {
+      const dasar = parseFloat(document.getElementById('chNilaiDasar')?.value || '320');
+      renderGridKecamatanCH(isNaN(dasar) ? 320 : dasar, pakaiVariasi);
+    }
+
+    function bukaModalCurahHujan() {
+      const nextP = hitungPeriodeBerikutnya();
+      document.getElementById('chInputPeriode').value = nextP;
+      document.getElementById('linkTemplateCsvCH').href = `/api/curah-hujan/template-csv?periode=${encodeURIComponent(nextP)}`;
+      document.getElementById('chModalAlert').classList.add('hidden');
+      setTabCH('form');
+      renderGridKecamatanCH(parseFloat(document.getElementById('chNilaiDasar')?.value || '320'), true);
+      document.getElementById('modalCurahHujan').classList.remove('hidden');
+    }
+
+    function tutupModalCurahHujan() {
+      document.getElementById('modalCurahHujan').classList.add('hidden');
+    }
+
+    function tampilAlertModalCH(msg, isError = false) {
+      const el = document.getElementById('chModalAlert');
+      el.classList.remove('hidden');
+      el.className = isError
+        ? 'p-2.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200'
+        : 'p-2.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      el.innerText = msg;
+    }
+
+    async function simpanPeriodeCurahHujan() {
+      const btn = document.getElementById('btnSimpanCH');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      try {
+        let resp, json;
+        if (tabChAktif === 'csv') {
+          const fileInput = document.getElementById('chCsvFile');
+          if (!fileInput.files || !fileInput.files[0]) {
+            tampilAlertModalCH('Silakan pilih file CSV terlebih dahulu.', true);
+            return;
+          }
+          const fd = new FormData();
+          fd.append('csv_file', fileInput.files[0]);
+          fd.append('periode', document.getElementById('chInputPeriode').value.trim());
+          fd.append('keterangan', document.getElementById('chInputKeterangan').value);
+          resp = await fetch('/api/curah-hujan', { method: 'POST', body: fd });
+          json = await resp.json();
+        } else {
+          const periode = document.getElementById('chInputPeriode').value.trim();
+          const keterangan = document.getElementById('chInputKeterangan').value;
+          const items = Array.from(document.querySelectorAll('.ch-kec-input')).map(inp => ({
+            nama_kecamatan: inp.dataset.kec,
+            curah_hujan_mm: parseFloat(inp.value || '0')
+          }));
+          resp = await fetch('/api/curah-hujan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ periode, keterangan, items })
+          });
+          json = await resp.json();
+        }
+
+        if (!resp.ok) {
+          tampilAlertModalCH(json.message || 'Gagal menyimpan data curah hujan.', true);
+          return;
+        }
+
+        const chkCH = document.getElementById('chkLayerCurahHujan');
+        if (chkCH && !chkCH.checked) {
+          chkCH.checked = true;
+          toggleCurahHujanLayer(true);
+        }
+
+        await muatTrenCurahHujan();
+        await muatCurahHujan(json.periode);
+        tutupModalCurahHujan();
+      } catch (err) {
+        tampilAlertModalCH('Terjadi kesalahan jaringan saat menyimpan data.', true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Simpan & Perbarui Peta';
+      }
+    }
+
+    async function hapusPeriodeSimulasiAktif() {
+      const periodeAktif = periodesCH[indexPeriodeCH];
+      if (!periodeAktif) return;
+      await fetch(`/api/curah-hujan/${encodeURIComponent(periodeAktif)}`, { method: 'DELETE' });
+      await muatTrenCurahHujan();
+      await muatCurahHujan();
+    }
 
     initLayers();
     muatTES();
     muatBanjir();
+    muatTrenCurahHujan().then(() => muatCurahHujan());
   </script>
 
 </body>
