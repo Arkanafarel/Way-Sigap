@@ -97,7 +97,7 @@
   <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
 
     <!-- Sidebar Panel Kontrol -->
-    <aside id="appSidebar" class="w-full md:w-[390px] lg:w-[410px] shrink-0 h-[44vh] md:h-full bg-[#f4f7fb] border-b md:border-b-0 md:border-r border-slate-200 overflow-y-auto scroll-slim p-3.5 space-y-3 z-20 transition-all duration-200">
+    <aside id="appSidebar" class="w-full md:w-[390px] lg:w-[410px] shrink-0 h-[44vh] md:h-full bg-[#f4f7fb] border-b md:border-b-0 md:border-r border-slate-200 overflow-y-auto scroll-slim p-3.5 space-y-3 z-20">
 
       <!-- Ringkasan Statistik Daerah -->
       <div class="grid grid-cols-4 gap-2">
@@ -279,7 +279,7 @@
             </div>
           </div>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
-            <span class="flex items-center"><input type="checkbox" onchange="toggleLayer('jalan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Jalan Kota</span>
+            <span class="flex items-center"><input id="chkJalan" type="checkbox" checked onchange="toggleLayer('jalan', this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Jaringan Jalan Kota</span>
             <span class="w-5 h-0.5 bg-slate-500"></span>
           </label>
           <label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-[#0e3468]">
@@ -300,7 +300,7 @@
       <div id="map"></div>
 
       <!-- Tombol Lipat / Buka Sidebar (Desktop) -->
-      <button onclick="toggleSidebar()" title="Tampilkan / Sembunyikan Panel Kontrol" class="hidden md:flex items-center justify-center w-8 h-10 bg-white hover:bg-slate-50 text-[#0b2545] border border-slate-300 rounded-r-lg shadow-md absolute top-3 left-0 z-[450] transition">
+      <button onclick="toggleSidebar()" title="Tampilkan / Sembunyikan Panel Kontrol" class="hidden md:flex items-center justify-center w-7 h-12 bg-white hover:bg-slate-50 text-[#0b2545] border border-l-0 border-slate-300 rounded-r-lg shadow-md absolute top-1/2 -translate-y-1/2 left-0 z-[450] transition">
         <svg id="iconToggleSidebar" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
         </svg>
@@ -373,21 +373,46 @@
   </div>
 
   <script>
-    const map = L.map('map').setView([-5.425, 105.265], 12);
+    const map = L.map('map', { preferCanvas: true }).setView([-5.425, 105.265], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap | WAY-SIGAP - BPBD & Pemkot Bandar Lampung'
     }).addTo(map);
 
-    // Pastikan ukuran peta dihitung ulang setelah layout selesai dirender
-    window.addEventListener('load', () => setTimeout(() => map.invalidateSize(), 150));
-    window.addEventListener('resize', () => map.invalidateSize());
+    // Pastikan ukuran peta selalu sinkron setiap kali ukuran container berubah (termasuk setelah Tailwind CDN & resize/maximize)
+    const mapEl = document.getElementById('map');
+    const syncMapSize = () => map.invalidateSize({ animate: false });
+    if (typeof ResizeObserver !== 'undefined' && mapEl) {
+      let resizeRaf = null;
+      new ResizeObserver(() => {
+        if (resizeRaf) cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(syncMapSize);
+      }).observe(mapEl);
+    }
+    window.addEventListener('load', () => {
+      syncMapSize();
+      setTimeout(syncMapSize, 250);
+    });
+    window.addEventListener('resize', () => {
+      syncMapSize();
+      setTimeout(syncMapSize, 150);
+    });
+
+    // Buat pane khusus agar Jaringan Jalan & Batas Kota rapi di atas poligon kerawanan
+    map.createPane('paneMaskKota');
+    map.getPane('paneMaskKota').style.zIndex = 390;
+    map.getPane('paneMaskKota').style.pointerEvents = 'none';
+    map.createPane('paneJalanAtas');
+    map.getPane('paneJalanAtas').style.zIndex = 460;
+    map.getPane('paneJalanAtas').style.pointerEvents = 'none';
+    const canvasJalanRenderer = L.canvas({ pane: 'paneJalanAtas', padding: 0.5 });
 
     function toggleSidebar() {
       const sb = document.getElementById('appSidebar');
       const ic = document.getElementById('iconToggleSidebar');
       sb.classList.toggle('hidden');
       ic.classList.toggle('rotate-180');
-      setTimeout(() => map.invalidateSize(), 200);
+      requestAnimationFrame(syncMapSize);
+      setTimeout(syncMapSize, 120);
     }
 
     const layers = {};
@@ -475,6 +500,35 @@
         }
       }).addTo(map);
 
+      // Efek Masking Batas Kota Bandar Lampung & Outline Tegas (tanpa fetch ganda)
+      if (kec && kec.features) {
+        L.geoJSON(kec, {
+          pane: 'paneJalanAtas',
+          renderer: canvasJalanRenderer,
+          interactive: false,
+          style: { color: '#0f172a', weight: 2.0, opacity: 0.85, fillOpacity: 0 }
+        }).addTo(map);
+
+        const worldRing = [[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]];
+        const holes = [];
+        kec.features.forEach(f => {
+          const g = f.geometry;
+          if (!g) return;
+          if (g.type === 'Polygon') holes.push(g.coordinates[0]);
+          else if (g.type === 'MultiPolygon') g.coordinates.forEach(p => holes.push(p[0]));
+        });
+        if (holes.length > 0) {
+          L.geoJSON({
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [worldRing, ...holes] }
+          }, {
+            pane: 'paneMaskKota',
+            interactive: false,
+            style: { color: 'transparent', fillColor: '#0f172a', fillOpacity: 0.28 }
+          }).addTo(map);
+        }
+      }
+
       // 2. Zona Kerawanan
       const zona = await (await fetch('/api/layers/zona')).json();
       layers.zona = L.geoJSON(zona, {
@@ -485,11 +539,7 @@
       const sungai = await (await fetch('/api/layers/sungai')).json();
       layers.sungai = L.geoJSON(sungai, { style: { color: '#0284c7', weight: 2 } }).addTo(map);
 
-      // 4. Jaringan Jalan (On-demand saat dicentang agar ringan)
-      const jalan = await (await fetch('/api/layers/jalan')).json();
-      layers.jalan = L.geoJSON(jalan, { style: { color: '#64748b', weight: 1, opacity: 0.7 } });
-
-      // 5. Rute Utama (Peringkat 1)
+      // 4. Rute Utama (Peringkat 1)
       const rute = await (await fetch('/api/layers/rute')).json();
       const utama = { type: 'FeatureCollection', features: rute.features.filter(x => x.properties.peringkat_alternatif == 1) };
       layers.rute = L.geoJSON(utama, {
@@ -500,7 +550,7 @@
         }
       }).addTo(map);
 
-      // 6. Titik Awal Evakuasi & Dropdown Rekomendasi Kebijakan
+      // 5. Titik Awal Evakuasi & Dropdown Rekomendasi Kebijakan
       const awal = await (await fetch('/api/layers/titik-awal')).json();
       const sel = document.getElementById('selectTitikAwal');
       layers.titikAwal = L.geoJSON(awal, {
@@ -520,6 +570,24 @@
         sel.value = awal.features[0].properties.id;
         muatRekomendasi(sel.value);
       }
+
+      // 6. Jaringan Jalan dimuat terakhir di latar belakang dengan Canvas renderer agar ringan & tidak memblokir layer utama
+      fetch('/storage/dataset_postgres/02_jaringan_jalan.geojson')
+        .then(r => r.ok ? r.json() : fetch('/api/layers/jalan').then(r2 => r2.json()))
+        .then(jalan => {
+          if (!jalan || !jalan.features) return;
+          layers.jalan = L.geoJSON(jalan, {
+            pane: 'paneJalanAtas',
+            renderer: canvasJalanRenderer,
+            interactive: false,
+            style: { color: '#475569', weight: 1.25, opacity: 0.75 }
+          });
+          const chkJalan = document.getElementById('chkJalan');
+          if (!chkJalan || chkJalan.checked) {
+            layers.jalan.addTo(map);
+          }
+        })
+        .catch(() => {});
     }
 
     async function muatRekomendasi(id) {
@@ -546,6 +614,7 @@
           </div>
         `;
         card.onclick = () => {
+          syncMapSize();
           if (highlightAltLayer) map.removeLayer(highlightAltLayer);
           highlightAltLayer = L.geoJSON(alt.geometry, {
             style: { color: isUtama ? '#059669' : '#d97706', weight: 6 }
@@ -795,80 +864,11 @@
     }
 
     function toggleLayer(k, v) { if (layers[k]) v ? layers[k].addTo(map) : map.removeLayer(layers[k]); }
-    function resetView() { map.setView([-5.425, 105.265], 12); }
+    function resetView() { syncMapSize(); map.setView([-5.425, 105.265], 12); }
 
     initLayers();
     muatTES();
     muatBanjir();
-  </script>
-
-  <script>
-  document.addEventListener("DOMContentLoaded", function() {
-    setTimeout(function() {
-      if (typeof map === "undefined") return;
-
-      // Buat pane khusus agar Jaringan Jalan selalu di atas poligon banjir
-      if (!map.getPane("paneJalanAtas")) {
-        map.createPane("paneJalanAtas");
-        map.getPane("paneJalanAtas").style.zIndex = 460;
-        map.getPane("paneJalanAtas").style.pointerEvents = "none";
-      }
-      if (!map.getPane("paneMaskKota")) {
-        map.createPane("paneMaskKota");
-        map.getPane("paneMaskKota").style.zIndex = 390;
-        map.getPane("paneMaskKota").style.pointerEvents = "none";
-      }
-
-      // Aktifkan otomatis checkbox jaringan jalan jika masih tidak tercentang
-      document.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
-        const lbl = cb.parentElement ? cb.parentElement.innerText : "";
-        if (lbl.includes("Jaringan Jalan") && !cb.checked) {
-          cb.checked = true;
-          cb.dispatchEvent(new Event("change"));
-        }
-      });
-
-      // Muat & tampilkan Jaringan Jalan Kota secara eksplisit pada paneJalanAtas
-      fetch("/storage/dataset_postgres/02_jaringan_jalan.geojson")
-        .then(r => r.ok ? r.json() : fetch("/dataset_postgres/02_jaringan_jalan.geojson").then(r2 => r2.json()))
-        .then(data => {
-          if (!data || !data.features) return;
-          window.layerJalanWajib = L.geoJSON(data, {
-            pane: "paneJalanAtas",
-            style: { color: "#475569", weight: 1.35, opacity: 0.78 }
-          }).addTo(map);
-        }).catch(() => {});
-
-      // Efek Masking Batas Kota Bandar Lampung
-      fetch("/storage/dataset_postgres/01_kecamatan_lengkap.geojson")
-        .then(r => r.ok ? r.json() : fetch("/dataset_postgres/01_kecamatan_lengkap.geojson").then(r2 => r2.json()))
-        .then(kecData => {
-          if (!kecData || !kecData.features) return;
-          L.geoJSON(kecData, {
-            pane: "paneJalanAtas",
-            style: { color: "#0f172a", weight: 2.2, opacity: 0.85, fillOpacity: 0 }
-          }).addTo(map);
-
-          const worldRing = [[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]];
-          const holes = [];
-          kecData.features.forEach(f => {
-            const g = f.geometry;
-            if (!g) return;
-            if (g.type === "Polygon") holes.push(g.coordinates[0]);
-            else if (g.type === "MultiPolygon") g.coordinates.forEach(p => holes.push(p[0]));
-          });
-          if (holes.length > 0) {
-            L.geoJSON({
-              type: "Feature",
-              geometry: { type: "Polygon", coordinates: [worldRing, ...holes] }
-            }, {
-              pane: "paneMaskKota",
-              style: { color: "transparent", fillColor: "#0f172a", fillOpacity: 0.28 }
-            }).addTo(map);
-          }
-        }).catch(() => {});
-    }, 900);
-  });
   </script>
 
 </body>
