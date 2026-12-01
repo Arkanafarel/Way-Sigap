@@ -8,76 +8,28 @@ use Illuminate\Support\Facades\DB;
 class CurahHujanSeeder extends Seeder
 {
     /**
-     * Seed data curah hujan bulanan 20 kecamatan Kota Bandar Lampung
-     * untuk 10 periode berurutan (2026-01 s.d. 2026-10) berbasis data observasi
-     * BMKG Stasiun Meteorologi Maritim Panjang (WMO 96293, -5.47210, 105.32100),
-     * serta memastikan histori titik_banjirs mendukung minimal 5 periode (2022-2026).
+     * Seed data curah hujan bulanan CHIRPS v3.0 (UCSB) per kecamatan Kota Bandar Lampung
+     * untuk 10 periode berurutan (2026-01 s.d. 2026-10) hasil Zonal Statistics (Area-Weighted Mean)
+     * langsung dari raster CHIRPS v3.0 Global Monthly GeoTIFF/COG,
+     * serta memastikan histori titik_banjirs mendukung minimal 5 periode berurutan (2022-2026).
      */
     public function run(): void
     {
-        $kecamatans = DB::table('kecamatans')->orderBy('nama_kecamatan')->pluck('nama_kecamatan')->toArray();
-
-        if (empty($kecamatans)) {
-            $kecamatans = [
-                'BUMIWARAS', 'ENGGAL', 'KEDAMAIAN', 'KEDATON', 'KEMILING',
-                'LABUHANRATU', 'LANGKAPURA', 'PANJANG', 'RAJABASA', 'SUKABUMI',
-                'SUKARAME', 'TANJUNGKARANG BARAT', 'TANJUNGKARANG PUSAT', 'TANJUNGKARANG TIMUR',
-                'TANJUNGSENANG', 'TELUKBETUNG BARAT', 'TELUKBETUNG SELATAN', 'TELUKBETUNG TIMUR',
-                'TELUKBETUNG UTARA', 'WAYHALIM',
-            ];
-        }
-
-        // Data observasi riil BMKG Stasiun Meteorologi Maritim Panjang (WMO 96293) Jan-Okt 2026 (mm/bulan)
-        // Catatan: 2026-11 (82.9 mm) tersedia pada Demo_Upload_2026_11_BMKG_96293.csv untuk demo presentasi.
-        $bmkgPanjang2026 = [
-            '2026-01' => 229.7,
-            '2026-02' => 171.0,
-            '2026-03' => 284.0,
-            '2026-04' => 174.8,
-            '2026-05' => 117.6,
-            '2026-06' => 80.4,
-            '2026-07' => 10.9,
-            '2026-08' => 21.7,
-            '2026-09' => 35.6,
-            '2026-10' => 55.4,
-        ];
-
-        // Faktor penyesuaian topografi/orografis terhadap Stasiun Panjang (elevasi 7 m pesisir):
-        // PANJANG = 1.00 (nilai pengamatan persis BMKG WMO 96293), wilayah perbukitan barat lebih tinggi.
-        $faktorTopografi = [
-            'PANJANG'              => 1.00,
-            'BUMIWARAS'            => 1.02,
-            'SUKABUMI'             => 1.04,
-            'TELUKBETUNG SELATAN'  => 1.05,
-            'TELUKBETUNG TIMUR'    => 1.06,
-            'SUKARAME'             => 1.07,
-            'TANJUNGKARANG TIMUR'  => 1.08,
-            'TANJUNGSENANG'        => 1.09,
-            'WAYHALIM'             => 1.10,
-            'LABUHANRATU'          => 1.11,
-            'KEDATON'              => 1.12,
-            'TELUKBETUNG UTARA'    => 1.12,
-            'ENGGAL'               => 1.13,
-            'TANJUNGKARANG PUSAT'  => 1.14,
-            'KEDAMAIAN'            => 1.15,
-            'RAJABASA'             => 1.16,
-            'TELUKBETUNG BARAT'    => 1.17,
-            'TANJUNGKARANG BARAT'  => 1.18,
-            'LANGKAPURA'           => 1.20,
-            'KEMILING'             => 1.22,
-        ];
-
+        $csvPath = base_path('dataset_historis_banjir/CHIRPS_v3_BandarLampung_2026_01_10.csv');
         $now = now();
 
-        foreach ($bmkgPanjang2026 as $periode => $nilaiBmkg) {
-            foreach ($kecamatans as $namaKec) {
-                $key = strtoupper(trim($namaKec));
-                $faktor = $faktorTopografi[$key] ?? 1.08;
-                $nilaiMm = round($nilaiBmkg * $faktor, 1);
-
-                $ket = ($key === 'PANJANG')
-                    ? 'Data Asli BMKG WMO 96293 (Sta. Panjang)'
-                    : 'Data BMKG WMO 96293 (Kalibrasi Topografi)';
+        if (file_exists($csvPath)) {
+            $lines = file($csvPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            // Lewati baris header
+            for ($i = 1; $i < count($lines); $i++) {
+                $cols = str_getcsv($lines[$i]);
+                if (count($cols) < 3) {
+                    continue;
+                }
+                $namaKec = trim($cols[0]);
+                $periode = trim($cols[1]);
+                $nilaiMm = round((float)$cols[2], 1);
+                $ket     = isset($cols[3]) && trim($cols[3]) !== '' ? trim($cols[3]) : 'Data Asli CHIRPS v3.0 (UCSB)';
 
                 DB::table('curah_hujan_bulanans')->updateOrInsert(
                     [

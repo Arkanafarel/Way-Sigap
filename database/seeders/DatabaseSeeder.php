@@ -102,6 +102,9 @@ class DatabaseSeeder extends Seeder {
             ]);
         }
 
-        $this->call(CurahHujanSeeder::class);
+        $this->call([
+            CurahHujanSeeder::class,
+            AdminUserSeeder::class,
+        ]);
     }
 }

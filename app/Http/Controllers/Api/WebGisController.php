@@ -399,7 +399,7 @@ class WebGisController extends Controller
             'min_mm' => !empty($nilaiList) ? round(min($nilaiList), 1) : 0,
             'max_mm' => !empty($nilaiList) ? round(max($nilaiList), 1) : 0,
             'avg_mm' => !empty($nilaiList) ? round(array_sum($nilaiList) / count($nilaiList), 1) : 0,
-            'keterangan' => $hasSimulasi ? 'SIMULASI' : 'Data Asli (BMKG WMO 96293)',
+            'keterangan' => $hasSimulasi ? 'SIMULASI' : 'Data Asli (CHIRPS v3.0 UCSB)',
         ];
 
         return response()->json([
@@ -471,7 +471,7 @@ class WebGisController extends Controller
             $maxList[] = round(max($vals), 1);
             $minList[] = round(min($vals), 1);
             $banjirList[] = $floodByPeriod[$periode] ?? 0;
-            $ketList[] = $hasSim ? 'SIMULASI' : 'Data Asli (BMKG WMO 96293)';
+            $ketList[] = $hasSim ? 'SIMULASI' : 'Data Asli (CHIRPS v3.0 UCSB)';
         }
 
         return response()->json([
