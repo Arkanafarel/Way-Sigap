@@ -116,12 +116,12 @@ class WebGisController extends Controller
                             }
                         }
     
-                        // Perbaiki otomatis jika lat/lng tertukar (misal lat=105.2, lng=-5.4)
-                        if (abs($lat) > 90 || ($lat > 100 && $lng < 0)) {
+                        // Jika lat & lng tertukar (misal lat=105.26, lng=-5.42 atau 5.42)
+                        if (abs($lat) > 90 || ($lat > 90 && abs($lng) < 20)) {
                             [$lat, $lng] = [$lng, $lat];
                         }
-                        // Pastikan tanda negatif untuk lintang selatan Lampung
-                        if ($lat > 0 && $lat < 10) {
+                        // Pastikan lintang selatan Bandar Lampung bertanda negatif (-5.xxx)
+                        if ($lat > 0 && $lat < 15) {
                             $lat = -$lat;
                         }
                         if (abs($lat) < 0.001 && abs($lng) < 0.001) continue;

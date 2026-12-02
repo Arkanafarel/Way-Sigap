@@ -1602,10 +1602,10 @@
         pointToLayer: (f, latlng) => {
           const p = f.properties;
           const icon = L.divIcon({
-            html: '<div style="background:#e11d48;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.55);"></div>',
-            className: '', iconSize: [12, 12], iconAnchor: [6, 6]
+            html: '<div style="background:#e11d48;width:13px;height:13px;border-radius:50%;border:2.5px solid #ffffff;box-shadow:0 0 0 1.5px #9f1239, 0 2px 6px rgba(0,0,0,0.6);"></div>',
+            className: '', iconSize: [13, 13], iconAnchor: [6.5, 6.5]
           });
-          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin, zIndexOffset: 500 });
+          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin, zIndexOffset: 800 });
           m.on('dragend', async e => {
             if (!authState.isAdmin) { muatBanjir(); return; }
             const pos = e.target.getLatLng();
