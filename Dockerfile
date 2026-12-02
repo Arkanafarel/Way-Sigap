@@ -14,4 +14,6 @@ ENV LOG_CHANNEL stderr
 
 ENV COMPOSER_ALLOW_SUPERUSER 1
 
+RUN sed -i 's/80;/7860;/g' /etc/nginx/sites-available/default.conf /etc/nginx/sites-enabled/*
+
 CMD ["/start.sh"]
