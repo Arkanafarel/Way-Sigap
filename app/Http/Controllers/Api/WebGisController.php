@@ -105,20 +105,30 @@ class WebGisController extends Controller
                         }
                     }
                     foreach ($qBanjir->get() as $r) {
-                        $geom = !empty($r->geom_json) ? json_decode($r->geom_json, true) : null;
-                        if (!$geom || empty($geom['coordinates'])) {
-                            $lat = (float)$r->lat;
-                            $lng = (float)$r->lng;
-                            // Tukar otomatis jika lat/lng terbalik di database
-                            if ($lat > 0 && $lng < 0) {
-                                [$lat, $lng] = [$lng, $lat];
+                        $lat = (float)$r->lat;
+                        $lng = (float)$r->lng;
+    
+                        if (!empty($r->geom_json)) {
+                            $g = json_decode($r->geom_json, true);
+                            if (!empty($g['coordinates']) && count($g['coordinates']) >= 2) {
+                                $lng = (float)$g['coordinates'][0];
+                                $lat = (float)$g['coordinates'][1];
                             }
-                            if (abs($lat) < 0.001 && abs($lng) < 0.001) continue;
-                            $geom = ['type' => 'Point', 'coordinates' => [$lng, $lat]];
                         }
+    
+                        // Perbaiki otomatis jika lat/lng tertukar (misal lat=105.2, lng=-5.4)
+                        if (abs($lat) > 90 || ($lat > 100 && $lng < 0)) {
+                            [$lat, $lng] = [$lng, $lat];
+                        }
+                        // Pastikan tanda negatif untuk lintang selatan Lampung
+                        if ($lat > 0 && $lat < 10) {
+                            $lat = -$lat;
+                        }
+                        if (abs($lat) < 0.001 && abs($lng) < 0.001) continue;
+    
                         $features[] = [
                             'type' => 'Feature',
-                            'geometry' => $geom,
+                            'geometry' => ['type' => 'Point', 'coordinates' => [$lng, $lat]],
                             'properties' => [
                                 'id' => $r->id,
                                 'nama_lokasi' => $r->nama_lokasi,
