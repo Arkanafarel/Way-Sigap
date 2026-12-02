@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
   <title>WAY-SIGAP | Portal WebGIS Kebencanaan & Evakuasi Banjir Kota Bandar Lampung</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,14 +78,27 @@
     </div>
 
     <div class="flex items-center gap-2 shrink-0">
+      <div id="adminSessionPill" class="hidden lg:flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="adminUserName">Admin</span>
+      </div>
       <div class="bg-[#071933]/80 p-1 rounded-lg flex items-center gap-1 text-xs border border-white/15">
         <button id="btnModePublik" onclick="setMode('publik')" class="px-3 py-1.5 rounded-md bg-[#f26522] text-white font-semibold shadow-sm transition">
           Publik &amp; Kebijakan
         </button>
-        <button id="btnModeAdmin" onclick="setMode('admin')" class="px-3 py-1.5 rounded-md text-slate-300 hover:text-white font-semibold transition">
-          Admin (CRUD)
+        <button id="btnModeAdmin" onclick="setMode('admin')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-slate-300 hover:text-white font-semibold transition">
+          <svg id="iconAdminLock" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          <span>Admin (CRUD)</span>
         </button>
       </div>
+      <button id="btnLogoutAdmin" onclick="logoutAdmin()" title="Keluar dari sesi Admin" class="hidden items-center gap-1 bg-rose-600 hover:bg-rose-700 border border-rose-400/40 text-white text-xs px-2.5 py-2 rounded-lg font-semibold transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+        </svg>
+        <span class="hidden sm:inline">Keluar</span>
+      </button>
       <button onclick="resetView()" title="Kembalikan tampilan peta ke Bandar Lampung" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs px-3 py-2 rounded-lg font-semibold transition">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -172,9 +186,14 @@
         </div>
         <div class="p-3.5 space-y-2.5">
           <p class="text-[11px] text-slate-600 leading-relaxed">Pilih titik rawan/awal evakuasi untuk membandingkan <b>3 Alternatif Posko TES</b> berdasarkan jarak &amp; paparan zona banjir:</p>
-          <select id="selectTitikAwal" onchange="muatRekomendasi(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 focus:border-[#0e3468] focus:ring-2 focus:ring-blue-100 outline-none rounded-lg text-xs font-semibold text-slate-800 transition">
-            <option value="">-- Pilih Titik Awal Evakuasi --</option>
-          </select>
+          <div class="flex gap-1.5">
+            <select id="selectTitikAwal" onchange="muatRekomendasi(this.value, true)" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-300 focus:border-[#0e3468] focus:ring-2 focus:ring-blue-100 outline-none rounded-lg text-xs font-semibold text-slate-800 transition">
+              <option value="">-- Pilih Titik Awal Evakuasi --</option>
+            </select>
+            <button type="button" onclick="muatRekomendasi(document.getElementById('selectTitikAwal').value, true)" class="px-3 py-2 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white text-xs font-bold shrink-0 shadow-xs transition">
+              Terapkan
+            </button>
+          </div>
           <div id="hasilRekomendasi" class="space-y-2"></div>
         </div>
       </div>
@@ -188,12 +207,12 @@
           </div>
         </div>
         <div class="p-3.5 space-y-2.5">
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="setAksi('simulasi')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white font-semibold text-xs shadow-sm transition">
+          <div id="gridSimulasiWarga" class="grid grid-cols-2 gap-2">
+            <button id="btnSimulasiRute" onclick="setAksi('simulasi')" class="col-span-2 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white font-semibold text-xs shadow-sm transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-              Klik Titik di Peta
+              Klik Titik di Peta (Cari Rute)
             </button>
-            <button onclick="setAksi('lapor_banjir')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-semibold text-xs transition">
+            <button id="btnLaporBanjir" onclick="setAksi('lapor_banjir')" class="hidden flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-semibold text-xs transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               Lapor Banjir
             </button>
@@ -212,13 +231,21 @@
           <span id="badgeJumlahPeriodeCH" class="text-[10px] bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-full font-bold">10 Periode</span>
         </div>
         <div class="p-3.5 space-y-2.5">
-          <select id="selectKecamatanTren" onchange="muatTrenCurahHujan()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
-            <option value="ALL">Semua Wilayah (Rata-rata Kota)</option>
-          </select>
+          <div class="flex gap-1.5">
+            <select id="selectKecamatanTren" onchange="muatTrenCurahHujan(true)" class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
+              <option value="ALL">Semua Wilayah (Rata-rata Kota)</option>
+            </select>
+            <button type="button" onclick="muatTrenCurahHujan(true)" class="px-3 py-1.5 rounded-lg bg-[#0e3468] hover:bg-[#09203f] text-white text-xs font-bold shrink-0 shadow-xs transition">
+              Terapkan
+            </button>
+            <button type="button" onclick="resetFilterKecamatanCH()" title="Reset ke seluruh kota" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-semibold shrink-0 transition">
+              Semua
+            </button>
+          </div>
           <div class="relative h-44 bg-slate-50/60 border border-slate-200 rounded-lg p-2">
             <canvas id="chartTrenCurahHujan"></canvas>
           </div>
-          <div class="flex gap-2">
+          <div id="wrapCrudCurahHujan" class="hidden flex gap-2">
             <button onclick="bukaModalCurahHujan()" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#f26522] hover:bg-[#d95316] text-white font-semibold text-xs shadow-sm transition">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
               Tambah Periode (Demo)
@@ -226,6 +253,9 @@
             <button id="btnHapusSimulasiCH" onclick="hapusPeriodeSimulasiAktif()" class="hidden py-2 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[11px] transition" title="Hapus periode simulasi aktif">
               Reset
             </button>
+          </div>
+          <div id="infoReadOnlyCH" class="text-[10px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-center">
+            Mode Masyarakat (Hanya Baca) • Login Admin untuk mengelola periode
           </div>
         </div>
       </div>
@@ -241,7 +271,7 @@
         </div>
         <div class="p-3.5 space-y-2.5">
           <div class="grid grid-cols-2 gap-2">
-            <select id="filterTahun" onchange="muatBanjir()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
+            <select id="filterTahun" onchange="muatBanjir(true)" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
               <option value="all">Semua (2022–2026)</option>
               <option value="2026">Tahun 2026</option>
               <option value="2025">Tahun 2025</option>
@@ -249,10 +279,18 @@
               <option value="2023">Tahun 2023</option>
               <option value="2022">Tahun 2022</option>
             </select>
-            <select id="filterModeTahun" onchange="muatBanjir()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
+            <select id="filterModeTahun" onchange="muatBanjir(true)" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-[#0e3468]">
               <option value="kumulatif">Kumulatif s.d. Tahun</option>
               <option value="exact">Hanya Tahun Terpilih</option>
             </select>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="muatBanjir(true)" class="flex-1 py-1.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition">
+              Terapkan Filter Banjir
+            </button>
+            <button type="button" onclick="resetFilterBanjir()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+              Reset
+            </button>
           </div>
           <div id="ringkasanWilayahHistoris" class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-700 max-h-28 overflow-y-auto scroll-slim">
             Memuat sebaran wilayah terdampak...
@@ -284,7 +322,7 @@
         <div class="p-3.5 space-y-2 text-xs">
           <div class="pb-1.5 border-b border-slate-100 space-y-1.5">
             <label class="flex items-center justify-between cursor-pointer">
-              <span class="flex items-center font-semibold text-[#0b2545]"><input type="checkbox" id="chkLayerCurahHujan" checked onchange="toggleCurahHujanLayer(this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Curah Hujan Bulanan (BMKG/CHIRPS)</span>
+              <span class="flex items-center font-semibold text-[#0b2545]"><input type="checkbox" id="chkLayerCurahHujan" checked onchange="toggleCurahHujanLayer(this.checked)" class="mr-2.5 accent-[#0e3468] w-3.5 h-3.5">Curah Hujan Bulanan (CHIRPS v3.0)</span>
               <span class="flex gap-0.5"><i class="w-2 h-2 rounded-sm bg-[#dbeafe] border border-slate-300"></i><i class="w-2 h-2 rounded-sm bg-[#93c5fd]"></i><i class="w-2 h-2 rounded-sm bg-[#3b82f6]"></i><i class="w-2 h-2 rounded-sm bg-[#1d4ed8]"></i><i class="w-2 h-2 rounded-sm bg-[#1e3a8a]"></i></span>
             </label>
             <div class="flex items-center gap-2 pl-6">
@@ -351,11 +389,11 @@
         <div class="flex items-center justify-between gap-2 mb-1.5">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full bg-sky-600 shrink-0"></span>
-            <span class="text-[11px] font-extrabold text-[#0b2545] uppercase tracking-wide truncate">Curah Hujan (BMKG WMO 96293)</span>
+            <span class="text-[11px] font-extrabold text-[#0b2545] uppercase tracking-wide truncate">Curah Hujan (CHIRPS v3.0)</span>
             <span id="labelPeriodeCH" class="px-2 py-0.5 rounded-md bg-[#0b2545] text-white text-[11px] font-bold tracking-wide">2026-10</span>
             <span id="badgeStatusCH" class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold uppercase">Data Asli</span>
           </div>
-          <button onclick="bukaModalCurahHujan()" class="px-2 py-1 rounded-md bg-[#f26522] hover:bg-[#d95316] text-white text-[10px] font-bold shadow-xs shrink-0 transition">
+          <button id="btnInputPeriodeFloating" onclick="bukaModalCurahHujan()" class="hidden px-2 py-1 rounded-md bg-[#f26522] hover:bg-[#d95316] text-white text-[10px] font-bold shadow-xs shrink-0 transition">
             + Input Periode
           </button>
         </div>
@@ -378,8 +416,14 @@
       <div class="hidden sm:block absolute bottom-6 left-3 z-[450] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-lg px-3.5 py-2.5 text-[11px] text-slate-700 max-w-xs">
         <div class="font-bold text-[#0b2545] text-[10px] uppercase tracking-wider mb-1.5 border-b border-slate-100 pb-1">Legenda Peta WAY-SIGAP</div>
         <div class="mb-2 pb-1.5 border-b border-slate-100">
-          <div class="text-[10px] font-bold text-slate-600 mb-1">Curah Hujan CHIRPS (mm/bulan)</div>
-          <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10px] font-bold text-slate-600">Curah Hujan CHIRPS (mm/bln)</span>
+            <select id="modeSkalaCH" onchange="renderUlangSkalaCH()" class="text-[9px] font-bold bg-slate-100 border border-slate-300 rounded px-1 py-0.5 text-[#0b2545] outline-none">
+              <option value="kuantil">Per Kec. (5 Kelas)</option>
+              <option value="tetap">Skala Tetap</option>
+            </select>
+          </div>
+          <div id="legendaCHItems" class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
             <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#dbeafe] border border-slate-300 inline-block"></span> &lt; 100 (Sangat Rendah)</div>
             <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#93c5fd] inline-block"></span> 100 – 175 (Rendah)</div>
             <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#3b82f6] inline-block"></span> 175 – 250 (Sedang)</div>
@@ -401,6 +445,39 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- Modal Login Administrator -->
+  <div id="modalLoginAdmin" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[1150] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="bg-[#0b2545] text-white px-5 py-3.5 border-b-2 border-[#f26522] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-[#f26522]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          <h3 class="font-bold text-sm">Login Mode Admin (CRUD)</h3>
+        </div>
+        <button type="button" onclick="tutupModalLoginAdmin()" class="text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="formLoginAdmin" onsubmit="submitLoginAdmin(event)" class="p-5 space-y-3.5">
+        <div id="loginAdminAlert" class="hidden p-2.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"></div>
+        <p class="text-[11px] text-slate-600 leading-relaxed">
+          Masyarakat dapat mengakses peta &amp; simulasi rute tanpa login. Untuk melakukan <b>CRUD / ubah data</b>, silakan login dengan akun <b>Admin</b>.
+        </p>
+        <div>
+          <label for="loginEmail" class="text-xs font-semibold text-slate-600">Email Admin</label>
+          <input type="email" id="loginEmail" required autocomplete="username" placeholder="admin@waysigap.go.id" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:border-[#0e3468] focus:ring-2 focus:ring-blue-100 outline-none">
+        </div>
+        <div>
+          <label for="loginPassword" class="text-xs font-semibold text-slate-600">Password</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:border-[#0e3468] focus:ring-2 focus:ring-blue-100 outline-none">
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="tutupModalLoginAdmin()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+          <button type="submit" id="btnSubmitLoginAdmin" class="px-4 py-2 text-xs font-bold bg-[#0e3468] hover:bg-[#09203f] text-white rounded-lg shadow-sm transition">Masuk Admin</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Modal Form Tambah / Edit Data PostgreSQL -->
@@ -581,8 +658,178 @@
     let dragMode = false;
     let highlightAltLayer = null;
     let simMarker = null, simRoute = null;
+    let pendingAfterLogin = null;
+    let csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    @php
+      $initialAuthState = [
+        'authenticated' => auth()->check(),
+        'isAdmin' => auth()->check() && auth()->user()->isAdmin(),
+        'user' => auth()->check() ? [
+          'id' => auth()->user()->id,
+          'name' => auth()->user()->name,
+          'email' => auth()->user()->email,
+          'role' => auth()->user()->role,
+        ] : null,
+      ];
+    @endphp
+    let authState = @json($initialAuthState);
+
+    function updateCsrfToken(token) {
+      if (!token) return;
+      csrfToken = token;
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      if (meta) meta.setAttribute('content', token);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const method = (options.method || 'GET').toUpperCase();
+      const headers = new Headers(options.headers || {});
+      headers.set('Accept', 'application/json');
+      if (method !== 'GET' && method !== 'HEAD') {
+        headers.set('X-CSRF-TOKEN', csrfToken);
+      }
+      const resp = await fetch(url, {
+        ...options,
+        method,
+        headers,
+        credentials: 'same-origin',
+      });
+      if (resp.status === 401 || resp.status === 403) {
+        authState = { authenticated: false, isAdmin: false, user: null };
+        terapkanTampilanAuth();
+      }
+      return resp;
+    }
+
+    function terapkanTampilanAuth() {
+      const isAdm = !!authState?.isAdmin;
+      const lockIcon = document.getElementById('iconAdminLock');
+      if (lockIcon) lockIcon.classList.toggle('hidden', isAdm);
+
+      const pill = document.getElementById('adminSessionPill');
+      const nameEl = document.getElementById('adminUserName');
+      if (pill) {
+        pill.classList.toggle('hidden', !isAdm);
+        pill.classList.toggle('lg:flex', isAdm);
+      }
+      if (nameEl) nameEl.innerText = authState?.user?.name || 'Admin';
+
+      const btnLogout = document.getElementById('btnLogoutAdmin');
+      if (btnLogout) {
+        btnLogout.classList.toggle('hidden', !isAdm);
+        btnLogout.classList.toggle('flex', isAdm);
+      }
+
+      const btnLapor = document.getElementById('btnLaporBanjir');
+      const btnSim = document.getElementById('btnSimulasiRute');
+      if (btnLapor) btnLapor.classList.toggle('hidden', !isAdm);
+      if (btnSim) btnSim.classList.toggle('col-span-2', !isAdm);
+
+      const wrapCH = document.getElementById('wrapCrudCurahHujan');
+      const infoCH = document.getElementById('infoReadOnlyCH');
+      const btnFloatCH = document.getElementById('btnInputPeriodeFloating');
+      if (wrapCH) wrapCH.classList.toggle('hidden', !isAdm);
+      if (infoCH) infoCH.classList.toggle('hidden', isAdm);
+      if (btnFloatCH) btnFloatCH.classList.toggle('hidden', !isAdm);
+
+      if (!isAdm && mode === 'admin') {
+        mode = 'publik';
+        dragMode = false;
+        const chkDrag = document.getElementById('chkDrag');
+        if (chkDrag) chkDrag.checked = false;
+        document.getElementById('panelAdmin')?.classList.add('hidden');
+        document.getElementById('btnModePublik').className = 'px-3 py-1.5 rounded-md bg-[#f26522] text-white font-semibold shadow-sm transition';
+        document.getElementById('btnModeAdmin').className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-slate-300 hover:text-white font-semibold transition';
+      }
+    }
+
+    function bukaModalLoginAdmin(afterLoginAction = null, errorMsg = '') {
+      pendingAfterLogin = afterLoginAction;
+      const alertEl = document.getElementById('loginAdminAlert');
+      if (errorMsg) {
+        alertEl.innerText = errorMsg;
+        alertEl.classList.remove('hidden');
+      } else {
+        alertEl.classList.add('hidden');
+      }
+      document.getElementById('modalLoginAdmin').classList.remove('hidden');
+      setTimeout(() => document.getElementById('loginEmail')?.focus(), 50);
+    }
+
+    function tutupModalLoginAdmin() {
+      pendingAfterLogin = null;
+      document.getElementById('modalLoginAdmin').classList.add('hidden');
+      const pw = document.getElementById('loginPassword');
+      if (pw) pw.value = '';
+    }
+
+    async function submitLoginAdmin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitLoginAdmin');
+      const alertEl = document.getElementById('loginAdminAlert');
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      btn.disabled = true;
+      btn.innerText = 'Memeriksa...';
+      alertEl.classList.add('hidden');
+
+      try {
+        const resp = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const json = await resp.json();
+        if (json.csrf_token) updateCsrfToken(json.csrf_token);
+
+        if (!resp.ok || !json.is_admin) {
+          alertEl.innerText = json.message || 'Login gagal. Pastikan akun memiliki role Admin.';
+          alertEl.classList.remove('hidden');
+          return;
+        }
+
+        authState = {
+          authenticated: true,
+          isAdmin: true,
+          user: json.user,
+        };
+        const nextAction = pendingAfterLogin;
+        tutupModalLoginAdmin();
+        terapkanTampilanAuth();
+
+        if (nextAction === 'admin_mode') {
+          setMode('admin');
+        } else if (nextAction === 'curah_hujan') {
+          bukaModalCurahHujan();
+        } else {
+          setMode('admin');
+        }
+      } catch (err) {
+        alertEl.innerText = 'Terjadi kesalahan jaringan saat menghubungi server.';
+        alertEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Masuk Admin';
+      }
+    }
+
+    async function logoutAdmin() {
+      try {
+        const resp = await apiFetch('/api/auth/logout', { method: 'POST' });
+        const json = await resp.json();
+        if (json.csrf_token) updateCsrfToken(json.csrf_token);
+      } catch (err) {}
+      authState = { authenticated: false, isAdmin: false, user: null };
+      terapkanTampilanAuth();
+      setMode('publik');
+    }
 
     function setMode(m) {
+      if (m === 'admin' && !authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode');
+        return;
+      }
       mode = m;
       setAksi(null);
       document.getElementById('panelAdmin').classList.toggle('hidden', m !== 'admin');
@@ -590,14 +837,18 @@
         ? 'px-3 py-1.5 rounded-md bg-[#f26522] text-white font-semibold shadow-sm transition'
         : 'px-3 py-1.5 rounded-md text-slate-300 hover:text-white font-semibold transition';
       document.getElementById('btnModeAdmin').className = m === 'admin'
-        ? 'px-3 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold shadow-sm transition'
-        : 'px-3 py-1.5 rounded-md text-slate-300 hover:text-white font-semibold transition';
+        ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold shadow-sm transition'
+        : 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-slate-300 hover:text-white font-semibold transition';
       if (m === 'publik') { dragMode = false; document.getElementById('chkDrag').checked = false; }
       muatTES();
       muatBanjir();
     }
 
     function setAksi(a) {
+      if (a && ['tambah_tes', 'tambah_banjir', 'lapor_banjir'].includes(a) && !authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode', 'Silakan login sebagai Admin untuk menambah atau melaporkan data ke database.');
+        return;
+      }
       aksi = a;
       const b = document.getElementById('bannerAksi');
       if (!a) { b.classList.add('hidden'); map.getContainer().style.cursor = ''; return; }
@@ -612,7 +863,17 @@
       document.getElementById('labelAksi').innerText = msg[a] || 'Klik pada peta...';
     }
 
-    function toggleDrag(v) { dragMode = v; muatTES(); muatBanjir(); }
+    function toggleDrag(v) {
+      if (v && !authState.isAdmin) {
+        document.getElementById('chkDrag').checked = false;
+        dragMode = false;
+        bukaModalLoginAdmin('admin_mode');
+        return;
+      }
+      dragMode = v;
+      muatTES();
+      muatBanjir();
+    }
 
     function warnaZona(p) {
       const s = JSON.stringify(p).toLowerCase();
@@ -621,10 +882,22 @@
       return '#22c55e';
     }
 
+    let rekapBanjirLive = {};
+
     async function initLayers() {
+      if (!map.getPane('paneBatasKecamatan')) {
+        map.createPane('paneBatasKecamatan');
+        map.getPane('paneBatasKecamatan').style.zIndex = 405;
+      }
+      if (!map.getPane('paneRute')) {
+        map.createPane('paneRute');
+        map.getPane('paneRute').style.zIndex = 470;
+      }
+
       // 1. Batas 20 Kecamatan + Detail Wilayah
       const kec = await (await fetch('/api/layers/kecamatan')).json();
       layers.kecamatan = L.geoJSON(kec, {
+        pane: 'paneBatasKecamatan',
         style: f => ({
           color: '#334155', weight: 1.4,
           fillColor: f.properties.tingkat_risiko_wilayah === 'Tinggi' ? '#fecaca' : '#e2e8f0',
@@ -635,6 +908,8 @@
           l.bindTooltip(`Kec. ${p.nama_kecamatan}`, { sticky: true });
           l.on('click', () => {
             if (aksi) return;
+            const kNorm = String(p.nama_kecamatan || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '');
+            const jmlBanjir = rekapBanjirLive[kNorm] ?? p.jml_titik_banjir ?? 0;
             document.getElementById('infoWilayahKosong').classList.add('hidden');
             const box = document.getElementById('infoWilayahIsi');
             box.classList.remove('hidden');
@@ -651,7 +926,7 @@
                 </div>
                 <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
                   <span class="text-[10px] text-slate-500 block">Kejadian Banjir</span>
-                  <b class="text-sm text-rose-600">${p.jml_titik_banjir} Titik</b>
+                  <b class="text-sm text-rose-600">${jmlBanjir} Titik</b>
                 </div>
               </div>
             `;
@@ -688,10 +963,11 @@
         }
       }
 
-      // 2. Zona Kerawanan
+      // 2. Zona Kerawanan (non-interaktif agar hover/klik tetap tembus ke koroplet kecamatan)
       const zona = await (await fetch('/api/layers/zona')).json();
       layers.zona = L.geoJSON(zona, {
-        style: f => ({ color: '#475569', weight: 0.5, fillColor: warnaZona(f.properties), fillOpacity: 0.5 })
+        interactive: false,
+        style: f => ({ color: '#475569', weight: 0.5, fillColor: warnaZona(f.properties), fillOpacity: 0.42 })
       });
       if (document.getElementById('chkLayerZona')?.checked) {
         layers.zona.addTo(map);
@@ -701,14 +977,23 @@
       const sungai = await (await fetch('/api/layers/sungai')).json();
       layers.sungai = L.geoJSON(sungai, { style: { color: '#0284c7', weight: 2 } }).addTo(map);
 
-      // 4. Rute Utama (Peringkat 1)
+      // 4. Rute Utama (Peringkat 1) pada paneRute agar selalu bisa diklik di atas poligon
       const rute = await (await fetch('/api/layers/rute')).json();
       const utama = { type: 'FeatureCollection', features: rute.features.filter(x => x.properties.peringkat_alternatif == 1) };
       layers.rute = L.geoJSON(utama, {
-        style: { color: '#1d4ed8', weight: 3.5, opacity: 0.85 },
+        pane: 'paneRute',
+        style: { color: '#1d4ed8', weight: 3.5, opacity: 0.88 },
         onEachFeature: (f, l) => {
           const p = f.properties;
-          l.bindPopup(`<b>${p.nama_asal} → ${p.tujuan_tes}</b><br>Jarak: ${p.jarak_km} km (${p.waktu_menit} mnt)<br>Lintas Zona Rawan: ${p.persen_lintas_zona_rawan}%`);
+          const infoHtml = `
+            <div class="text-xs space-y-1">
+              <div class="font-extrabold text-[#0b2545] text-sm">${p.nama_asal} → ${p.tujuan_tes}</div>
+              <div>Jarak: <b>${p.jarak_km} km</b> • Estimasi: <b>${p.waktu_menit} menit</b></div>
+              <div>Lintas Zona Rawan: <b class="${p.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${p.persen_lintas_zona_rawan}%</b></div>
+              <div class="text-[10px] text-slate-500">${p.rekomendasi_kebijakan || 'Rute Evakuasi Utama'}</div>
+            </div>`;
+          l.bindTooltip(`<b>${p.nama_asal} → ${p.tujuan_tes}</b> (${p.jarak_km} km)`, { sticky: true });
+          l.bindPopup(infoHtml);
         }
       }).addTo(map);
 
@@ -716,11 +1001,12 @@
       const awal = await (await fetch('/api/layers/titik-awal')).json();
       const sel = document.getElementById('selectTitikAwal');
       layers.titikAwal = L.geoJSON(awal, {
+        pane: 'paneRute',
         pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 6, fillColor: '#f59e0b', color: '#fff', weight: 2, fillOpacity: 1 }),
         onEachFeature: (f, l) => {
           const p = f.properties;
           l.bindPopup(`<b>Titik Awal: ${p.nama_titik}</b>`);
-          l.on('click', () => { sel.value = p.id; muatRekomendasi(p.id); });
+          l.on('click', () => { sel.value = p.id; muatRekomendasi(p.id, true); });
           const opt = document.createElement('option');
           opt.value = p.id;
           opt.text = `${p.id}. ${p.nama_titik}`;
@@ -730,7 +1016,7 @@
 
       if (awal.features.length > 0) {
         sel.value = awal.features[0].properties.id;
-        muatRekomendasi(sel.value);
+        muatRekomendasi(sel.value, false);
       }
 
       // 6. Jaringan Jalan dimuat terakhir di latar belakang dengan Canvas renderer agar ringan & tidak memblokir layer utama
@@ -752,7 +1038,7 @@
         .catch(() => {});
     }
 
-    async function muatRekomendasi(id) {
+    async function muatRekomendasi(id, fokusDanPopup = false) {
       if (!id) return;
       const res = await (await fetch(`/api/rekomendasi/${id}`)).json();
       const box = document.getElementById('hasilRekomendasi');
@@ -775,16 +1061,37 @@
             <div>Sisa TES: <b>${alt.sisa_kapasitas}</b></div>
           </div>
         `;
-        card.onclick = () => {
+        const tampilkanRuteAlt = (bukaPopupSekarang) => {
           syncMapSize();
           if (highlightAltLayer) map.removeLayer(highlightAltLayer);
+          const popupHtml = `
+            <div class="text-xs space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <b class="text-sm text-[#0b2545]">Alternatif #${idx + 1}: ${alt.tujuan_tes}</b>
+              </div>
+              <div>Asal: <b>${alt.nama_asal}</b></div>
+              <div>Jarak: <b>${alt.jarak_km} km</b> • Estimasi: <b>${alt.waktu_menit} menit</b></div>
+              <div>Lintas Zona Rawan: <b class="${alt.persen_lintas_zona_rawan > 40 ? 'text-rose-600' : 'text-emerald-700'}">${alt.persen_lintas_zona_rawan}%</b></div>
+              <div>Status Posko: <b>${alt.status_tes}</b> (Sisa Kapasitas: <b>${alt.sisa_kapasitas}</b>)</div>
+              <div class="text-[10px] font-bold ${isUtama ? 'text-emerald-700' : 'text-amber-700'}">${alt.status_rekomendasi}</div>
+            </div>`;
           highlightAltLayer = L.geoJSON(alt.geometry, {
-            style: { color: isUtama ? '#059669' : '#d97706', weight: 6 }
+            pane: 'paneRute',
+            style: { color: isUtama ? '#059669' : '#d97706', weight: 6, opacity: 0.95 },
+            onEachFeature: (_f, layer) => {
+              layer.bindTooltip(`<b>${alt.nama_asal} → ${alt.tujuan_tes}</b><br>${alt.jarak_km} km • Rawan ${alt.persen_lintas_zona_rawan}%`, { sticky: true });
+              layer.bindPopup(popupHtml);
+            }
           }).addTo(map);
-          map.fitBounds(highlightAltLayer.getBounds(), { padding: [60, 60] });
+          map.fitBounds(highlightAltLayer.getBounds(), { padding: [70, 70] });
+          if (bukaPopupSekarang) {
+            highlightAltLayer.eachLayer(l => l.openPopup());
+          }
         };
+
+        card.onclick = () => tampilkanRuteAlt(true);
         box.appendChild(card);
-        if (isUtama) card.click();
+        if (isUtama) tampilkanRuteAlt(fokusDanPopup);
       });
     }
 
@@ -803,20 +1110,24 @@
             html: `<div style="background:${warna};color:white;border:2px solid white;border-radius:6px;padding:2px 6px;font-weight:bold;font-size:10px;box-shadow:0 2px 5px rgba(0,0,0,0.4);">TES</div>`,
             className: '', iconSize: [34, 20], iconAnchor: [17, 10]
           });
-          const m = L.marker(latlng, { icon, draggable: dragMode });
+          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin });
           m.on('dragend', async e => {
+            if (!authState.isAdmin) { muatTES(); return; }
             const pos = e.target.getLatLng();
-            await fetch(`/api/tes/${p.id}`, {
+            const resp = await apiFetch(`/api/tes/${p.id}`, {
               method: 'PUT', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ lat: pos.lat, lng: pos.lng })
             });
+            if (!resp.ok) {
+              bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menggeser Posko TES.');
+            }
             muatTES();
           });
           return m;
         },
         onEachFeature: (f, l) => {
           const p = f.properties;
-          const adminBtn = mode === 'admin' ? `
+          const adminBtn = (mode === 'admin' && authState.isAdmin) ? `
             <div class="flex gap-1 mt-2">
               <button onclick="toggleStatusTES(${p.id}, '${p.status_operasional === 'Aktif' ? 'Penuh' : 'Aktif'}')" class="flex-1 py-1 bg-amber-500 text-white rounded text-[11px] font-bold">Set ${p.status_operasional === 'Aktif' ? 'Penuh' : 'Aktif'}</button>
               <button onclick="hapusItem('tes', ${p.id})" class="px-2 py-1 bg-rose-600 text-white rounded text-[11px] font-bold">Hapus</button>
@@ -856,17 +1167,21 @@
       return ketemu;
     }
 
-    function highlightPoligonKecamatan(daftarNamaKec) {
+    function highlightPoligonKecamatan(daftarNamaKec, highlightFilterAktif = false) {
       if (!layers.kecamatan) return;
       const choroplethAktif = document.getElementById('chkLayerCurahHujan')?.checked && layers.curahHujan && map.hasLayer(layers.curahHujan);
-      const setTerdampak = new Set(daftarNamaKec.map(n => n.toUpperCase().replace(/^KEC\.?\s*/i, '').trim()));
+      if (map.getPane('paneBatasKecamatan')) {
+        map.getPane('paneBatasKecamatan').style.pointerEvents = choroplethAktif ? 'none' : 'auto';
+      }
+      const setTerdampak = new Set(daftarNamaKec.map(n => n.toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim()));
       layers.kecamatan.eachLayer(l => {
         const rawNama = l.feature?.properties?.nama_kecamatan || '';
-        const nama = rawNama.toUpperCase().replace(/^KEC\.?\s*/i, '').trim();
+        const nama = rawNama.toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim();
         if (choroplethAktif) {
           l.setStyle({
-            color: setTerdampak.has(nama) ? '#0f172a' : '#475569',
-            weight: setTerdampak.has(nama) ? 1.8 : 1.0,
+            color: (highlightFilterAktif && setTerdampak.has(nama)) ? '#e11d48' : (setTerdampak.has(nama) ? '#0f172a' : '#475569'),
+            weight: (highlightFilterAktif && setTerdampak.has(nama)) ? 2.8 : (setTerdampak.has(nama) ? 1.5 : 1.0),
+            dashArray: (highlightFilterAktif && setTerdampak.has(nama)) ? '5,4' : null,
             fillColor: '#ffffff',
             fillOpacity: 0
           });
@@ -874,6 +1189,7 @@
           l.setStyle({
             color: '#be123c',
             weight: 3,
+            dashArray: null,
             fillColor: '#f43f5e',
             fillOpacity: 0.48
           });
@@ -882,17 +1198,32 @@
           l.setStyle({
             color: '#64748b',
             weight: 1.2,
+            dashArray: null,
             fillColor: '#cbd5e1',
             fillOpacity: 0.06
           });
         }
       });
-      if (layers.kecamatan && layers.kecamatan.bringToFront) layers.kecamatan.bringToFront();
       if (layers.rute && layers.rute.bringToFront) layers.rute.bringToFront();
+      if (highlightAltLayer && highlightAltLayer.bringToFront) highlightAltLayer.bringToFront();
       if (layers.banjir && layers.banjir.bringToFront) layers.banjir.bringToFront();
     }
 
-    async function muatBanjir() {
+    function resetFilterBanjir() {
+      const ft = document.getElementById('filterTahun');
+      const fm = document.getElementById('filterModeTahun');
+      if (ft) ft.value = 'all';
+      if (fm) fm.value = 'kumulatif';
+      muatBanjir(true);
+    }
+
+    function resetFilterKecamatanCH() {
+      const sel = document.getElementById('selectKecamatanTren');
+      if (sel) sel.value = 'ALL';
+      muatTrenCurahHujan(true);
+    }
+
+    async function muatBanjir(fokusPeta = false) {
       if (layers.banjir) map.removeLayer(layers.banjir);
       const thn = document.getElementById('filterTahun')?.value || 'all';
       const mod = document.getElementById('filterModeTahun')?.value || 'kumulatif';
@@ -900,6 +1231,7 @@
       document.getElementById('cntBanjir').innerText = data.features.length;
 
       const rekapKec = {};
+      const rekapNorm = {};
       data.features.forEach(f => {
         let k = f.properties.kecamatan;
         if (!k || k === '-' || k === 'Bandar Lampung') {
@@ -908,8 +1240,13 @@
           f.properties.kecamatan = k;
         }
         rekapKec[k] = (rekapKec[k] || 0) + 1;
+        const kn = String(k).toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim();
+        rekapNorm[kn] = (rekapNorm[kn] || 0) + 1;
       });
-      highlightPoligonKecamatan(Object.keys(rekapKec));
+      if (thn === 'all') {
+        rekapBanjirLive = rekapNorm;
+      }
+      highlightPoligonKecamatan(Object.keys(rekapKec), thn !== 'all' || fokusPeta);
       const boxRekap = document.getElementById('ringkasanWilayahHistoris');
       if (boxRekap) {
         const entries = Object.entries(rekapKec).sort((a,b) => b[1] - a[1]);
@@ -922,39 +1259,63 @@
         pointToLayer: (f, latlng) => {
           const p = f.properties;
           const icon = L.divIcon({
-            html: '<div style="background:#e11d48;width:11px;height:11px;border-radius:50%;border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.5);"></div>',
-            className: '', iconSize: [11, 11], iconAnchor: [5, 5]
+            html: '<div style="background:#e11d48;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.55);"></div>',
+            className: '', iconSize: [12, 12], iconAnchor: [6, 6]
           });
-          const m = L.marker(latlng, { icon, draggable: dragMode });
+          const m = L.marker(latlng, { icon, draggable: dragMode && authState.isAdmin });
           m.on('dragend', async e => {
+            if (!authState.isAdmin) { muatBanjir(); return; }
             const pos = e.target.getLatLng();
-            await fetch(`/api/banjir/${p.id}`, {
+            const resp = await apiFetch(`/api/banjir/${p.id}`, {
               method: 'PUT', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ lat: pos.lat, lng: pos.lng })
             });
+            if (!resp.ok) {
+              bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menggeser titik banjir.');
+            }
             muatBanjir();
           });
           return m;
         },
         onEachFeature: (f, l) => {
           const p = f.properties;
-          const delBtn = mode === 'admin' ? `<button onclick="hapusItem('banjir', ${p.id})" class="mt-2 w-full py-1 bg-rose-600 text-white rounded text-[11px] font-bold">Hapus Titik</button>` : '';
+          const delBtn = (mode === 'admin' && authState.isAdmin) ? `<button onclick="hapusItem('banjir', ${p.id})" class="mt-2 w-full py-1 bg-rose-600 text-white rounded text-[11px] font-bold">Hapus Titik</button>` : '';
           l.bindPopup(`<div class="text-xs"><b class="text-rose-600 text-sm">${p.nama_lokasi}</b> <span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded text-[10px] font-bold">Tahun ${p.tahun_kejadian}</span><br>Kecamatan: ${p.kecamatan}<br>${p.keterangan}${delBtn}</div>`);
         }
       }).addTo(map);
+
+      if (fokusPeta && data.features.length > 0 && layers.banjir.getBounds().isValid()) {
+        map.fitBounds(layers.banjir.getBounds(), { padding: [70, 70], maxZoom: 13 });
+      }
     }
 
     async function toggleStatusTES(id, statusBaru) {
-      await fetch(`/api/tes/${id}`, {
+      if (!authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode');
+        return;
+      }
+      const resp = await apiFetch(`/api/tes/${id}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status_operasional: statusBaru })
       });
+      if (!resp.ok) {
+        bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk mengubah status Posko TES.');
+        return;
+      }
       await muatTES();
       muatRekomendasi(document.getElementById('selectTitikAwal').value);
     }
 
     async function hapusItem(tipe, id) {
-      await fetch(`/api/${tipe}/${id}`, { method: 'DELETE' });
+      if (!authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode');
+        return;
+      }
+      const resp = await apiFetch(`/api/${tipe}/${id}`, { method: 'DELETE' });
+      if (!resp.ok) {
+        bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menghapus data.');
+        return;
+      }
       if (tipe === 'tes') {
         muatTES();
       } else {
@@ -1008,11 +1369,17 @@
     function tutupModal() { document.getElementById('modalCRUD').classList.add('hidden'); }
 
     async function simpanModal() {
+      if (!authState.isAdmin) {
+        tutupModal();
+        bukaModalLoginAdmin('admin_mode', 'Login Admin diperlukan untuk menyimpan perubahan data.');
+        return;
+      }
       const tipe = document.getElementById('mTipe').value;
       const lat = parseFloat(document.getElementById('mLat').value);
       const lng = parseFloat(document.getElementById('mLng').value);
+      let resp;
       if (tipe === 'tes') {
-        await fetch('/api/tes', {
+        resp = await apiFetch('/api/tes', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nama_tes: document.getElementById('mNama').value || 'Posko TES Baru',
@@ -1023,9 +1390,9 @@
             lat, lng
           })
         });
-        await muatTES();
+        if (resp.ok) await muatTES();
       } else {
-        await fetch('/api/banjir', {
+        resp = await apiFetch('/api/banjir', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nama_lokasi: document.getElementById('mNama').value || 'Titik Banjir Baru',
@@ -1034,8 +1401,15 @@
             lat, lng
           })
         });
-        await muatBanjir();
-        muatTrenCurahHujan();
+        if (resp.ok) {
+          await muatBanjir();
+          muatTrenCurahHujan();
+        }
+      }
+      if (!resp.ok) {
+        tutupModal();
+        bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menyimpan data ke database.');
+        return;
       }
       tutupModal();
     }
@@ -1059,13 +1433,154 @@
     let daftarKecamatanCH = [];
     let tabChAktif = 'form';
     let lastTrenData = null;
+    let lastCurahHujanData = null;
+    let batasKelasCH = [100, 175, 250, 325];
+    const PALET_CH = ['#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '#1e3a8a'];
 
-    function warnaCurahHujan(mm) {
-      if (mm >= 325) return '#1e3a8a';
-      if (mm >= 250) return '#1d4ed8';
-      if (mm >= 175) return '#3b82f6';
-      if (mm >= 100) return '#93c5fd';
-      return '#dbeafe';
+    function hitungBatasCH(data) {
+      const modeSkala = document.getElementById('modeSkalaCH')?.value || 'kuantil';
+      if (modeSkala === 'tetap') {
+        return [100, 175, 250, 325];
+      }
+      const vals = (data?.features || [])
+        .map(f => Number(f.properties?.curah_hujan_mm || 0))
+        .sort((a, b) => a - b);
+      if (vals.length < 5) return [100, 175, 250, 325];
+      const idx = p => vals[Math.min(vals.length - 1, Math.floor(p * vals.length))];
+      const b1 = Number(idx(0.2).toFixed(1));
+      const b2 = Number(idx(0.4).toFixed(1));
+      const b3 = Number(idx(0.6).toFixed(1));
+      const b4 = Number(idx(0.8).toFixed(1));
+      if (b1 === b4) {
+        const mn = vals[0], mx = vals[vals.length - 1], step = (mx - mn) / 5 || 1;
+        return [
+          Number((mn + step).toFixed(1)),
+          Number((mn + 2 * step).toFixed(1)),
+          Number((mn + 3 * step).toFixed(1)),
+          Number((mn + 4 * step).toFixed(1)),
+        ];
+      }
+      return [b1, b2, b3, b4];
+    }
+
+    function warnaCurahHujan(mm, breaks = batasKelasCH) {
+      if (mm >= breaks[3]) return PALET_CH[4];
+      if (mm >= breaks[2]) return PALET_CH[3];
+      if (mm >= breaks[1]) return PALET_CH[2];
+      if (mm >= breaks[0]) return PALET_CH[1];
+      return PALET_CH[0];
+    }
+
+    function perbaruiLegendaCH(breaks, data) {
+      const box = document.getElementById('legendaCHItems');
+      if (!box) return;
+      const vals = (data?.features || []).map(f => Number(f.properties?.curah_hujan_mm || 0));
+      const mn = vals.length ? Math.min(...vals).toFixed(1) : '0';
+      const mx = vals.length ? Math.max(...vals).toFixed(1) : '0';
+      const modeSkala = document.getElementById('modeSkalaCH')?.value || 'kuantil';
+      const prefixMin = modeSkala === 'tetap' ? '&lt; ' : `${mn} – `;
+      const suffixMax = modeSkala === 'tetap' ? `&gt; ${breaks[3]}` : `${breaks[3]} – ${mx}`;
+
+      box.innerHTML = `
+        <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#dbeafe] border border-slate-300 inline-block"></span> ${prefixMin}${breaks[0]}</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#93c5fd] inline-block"></span> ${breaks[0]} – ${breaks[1]}</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#3b82f6] inline-block"></span> ${breaks[1]} – ${breaks[2]}</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-xs bg-[#1d4ed8] inline-block"></span> ${breaks[2]} – ${breaks[3]}</div>
+        <div class="flex items-center gap-1.5 col-span-2"><span class="w-3 h-2.5 rounded-xs bg-[#1e3a8a] inline-block"></span> ${suffixMax} mm/bln (Tertinggi)</div>
+      `;
+    }
+
+    function tampilkanDetailWilayahCH(p) {
+      const kNorm = String(p.nama_kecamatan || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '').trim();
+      const jmlBanjir = rekapBanjirLive[kNorm] ?? p.jml_titik_banjir ?? 0;
+      document.getElementById('infoWilayahKosong').classList.add('hidden');
+      const box = document.getElementById('infoWilayahIsi');
+      box.classList.remove('hidden');
+      const badge = p.tingkat_risiko_wilayah === 'Tinggi' ? 'bg-rose-100 text-rose-700' : (p.tingkat_risiko_wilayah === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+      box.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span class="font-extrabold text-sm text-[#0b2545]">Kec. ${p.nama_kecamatan}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">Risiko ${p.tingkat_risiko_wilayah}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <span class="text-[10px] text-slate-500 block">Curah Hujan (${p.periode})</span>
+            <b class="text-sm text-blue-700">${p.curah_hujan_mm} mm/bln</b>
+          </div>
+          <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <span class="text-[10px] text-slate-500 block">Kejadian Banjir</span>
+            <b class="text-sm text-rose-600">${jmlBanjir} Titik</b>
+          </div>
+        </div>
+        <div class="text-[10px] text-slate-500 pt-1">Kelas: <b>${p.kelas_hujan}</b> • ${p.keterangan}</div>
+      `;
+    }
+
+    function fokusKecamatanDiPeta(namaKec, zoomKeLokasi = false) {
+      const targetKey = (namaKec || 'ALL').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '');
+      const isAll = !targetKey || targetKey === 'ALL';
+      const opasitas = (parseInt(document.getElementById('sliderOpasitasCH')?.value || '72', 10)) / 100;
+      let targetLayer = null;
+
+      if (layers.curahHujan) {
+        layers.curahHujan.eachLayer(l => {
+          const p = l.feature?.properties || {};
+          const k = String(p.nama_kecamatan || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '');
+          if (isAll) {
+            l.setStyle({
+              color: '#0f172a',
+              weight: 1.2,
+              fillColor: warnaCurahHujan(Number(p.curah_hujan_mm || 0), batasKelasCH),
+              fillOpacity: opasitas
+            });
+          } else if (k === targetKey) {
+            targetLayer = l;
+            l.setStyle({
+              color: '#f26522',
+              weight: 3.5,
+              fillColor: warnaCurahHujan(Number(p.curah_hujan_mm || 0), batasKelasCH),
+              fillOpacity: Math.min(0.92, opasitas + 0.14)
+            });
+            if (l.bringToFront) l.bringToFront();
+            tampilkanDetailWilayahCH(p);
+          } else {
+            l.setStyle({
+              color: '#64748b',
+              weight: 0.9,
+              fillColor: warnaCurahHujan(Number(p.curah_hujan_mm || 0), batasKelasCH),
+              fillOpacity: 0.22
+            });
+          }
+        });
+      }
+
+      if (!targetLayer && !isAll && layers.kecamatan) {
+        layers.kecamatan.eachLayer(l => {
+          const p = l.feature?.properties || {};
+          const k = String(p.nama_kecamatan || '').toUpperCase().replace(/^KEC\.?\s*/i, '').replace(/\s+/g, '');
+          if (k === targetKey) targetLayer = l;
+        });
+      }
+
+      if (zoomKeLokasi) {
+        if (isAll) {
+          map.closePopup();
+          resetView();
+        } else if (targetLayer) {
+          map.fitBounds(targetLayer.getBounds(), { padding: [90, 90], maxZoom: 14 });
+          if (layers.curahHujan && map.hasLayer(layers.curahHujan) && targetLayer.openPopup) {
+            targetLayer.openPopup();
+          }
+        }
+      }
+    }
+
+    function renderUlangSkalaCH() {
+      if (!lastCurahHujanData) return;
+      batasKelasCH = hitungBatasCH(lastCurahHujanData);
+      perbaruiLegendaCH(batasKelasCH, lastCurahHujanData);
+      const kecAktif = document.getElementById('selectKecamatanTren')?.value || 'ALL';
+      fokusKecamatanDiPeta(kecAktif, false);
     }
 
     async function muatCurahHujan(periodeDipilih = null) {
@@ -1076,6 +1591,9 @@
 
       const url = periodeDipilih ? `/api/curah-hujan?periode=${encodeURIComponent(periodeDipilih)}` : '/api/curah-hujan';
       const data = await (await fetch(url)).json();
+      lastCurahHujanData = data;
+      batasKelasCH = hitungBatasCH(data);
+      perbaruiLegendaCH(batasKelasCH, data);
 
       periodesCH = data.periodes || [];
       const periodeAktif = data.periode || (periodesCH.length ? periodesCH[periodesCH.length - 1] : '2026-10');
@@ -1093,7 +1611,10 @@
 
       document.getElementById('labelPeriodeCH').innerText = periodeAktif;
       document.getElementById('badgeJumlahPeriodeCH').innerText = `${periodesCH.length} Periode`;
-      document.getElementById('statRataCH').innerText = `Rata-rata: ${data.summary?.avg_mm ?? '-'} mm`;
+      const minMm = data.summary?.min_mm ?? '-';
+      const maxMm = data.summary?.max_mm ?? '-';
+      const avgMm = data.summary?.avg_mm ?? '-';
+      document.getElementById('statRataCH').innerText = `Rata: ${avgMm} (${minMm}–${maxMm} mm)`;
 
       const ket = data.summary?.keterangan || 'Data Asli (CHIRPS v2.0)';
       const isSimulasi = ket.toUpperCase().includes('SIMULASI');
@@ -1139,27 +1660,13 @@
 
           l.on('click', () => {
             if (aksi) return;
-            document.getElementById('infoWilayahKosong').classList.add('hidden');
-            const box = document.getElementById('infoWilayahIsi');
-            box.classList.remove('hidden');
-            const badge = p.tingkat_risiko_wilayah === 'Tinggi' ? 'bg-rose-100 text-rose-700' : (p.tingkat_risiko_wilayah === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
-            box.innerHTML = `
-              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span class="font-extrabold text-sm text-[#0b2545]">Kec. ${p.nama_kecamatan}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">Risiko ${p.tingkat_risiko_wilayah}</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                  <span class="text-[10px] text-slate-500 block">Curah Hujan (${p.periode})</span>
-                  <b class="text-sm text-blue-700">${p.curah_hujan_mm} mm/bln</b>
-                </div>
-                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                  <span class="text-[10px] text-slate-500 block">Kejadian Banjir</span>
-                  <b class="text-sm text-rose-600">${p.jml_titik_banjir} Titik</b>
-                </div>
-              </div>
-              <div class="text-[10px] text-slate-500 pt-1">Kelas: <b>${p.kelas_hujan}</b> • ${p.keterangan}</div>
-            `;
+            tampilkanDetailWilayahCH(p);
+            const selTren = document.getElementById('selectKecamatanTren');
+            if (selTren && Array.from(selTren.options).some(o => o.value === p.nama_kecamatan)) {
+              selTren.value = p.nama_kecamatan;
+              muatTrenCurahHujan(false);
+            }
+            fokusKecamatanDiPeta(p.nama_kecamatan, false);
           });
         }
       });
@@ -1168,6 +1675,7 @@
         layers.curahHujan.addTo(map);
       }
       muatBanjirStyleRefresh();
+      fokusKecamatanDiPeta(document.getElementById('selectKecamatanTren')?.value || 'ALL', false);
       if (lastTrenData) renderChartTrenCH(lastTrenData);
     }
 
@@ -1176,7 +1684,8 @@
       if (layers.kecamatan && boxRekap) {
         const spans = boxRekap.querySelectorAll('span.inline-block');
         const namaList = Array.from(spans).map(s => s.innerText.replace(/\s*\(\d+\)$/, '').trim());
-        highlightPoligonKecamatan(namaList);
+        const thnAktif = document.getElementById('filterTahun')?.value || 'all';
+        highlightPoligonKecamatan(namaList, thnAktif !== 'all');
       }
     }
 
@@ -1215,7 +1724,7 @@
       }, 1300);
     }
 
-    async function muatTrenCurahHujan() {
+    async function muatTrenCurahHujan(fokusPeta = false) {
       const kec = document.getElementById('selectKecamatanTren')?.value || 'ALL';
       const res = await (await fetch(`/api/curah-hujan/tren?kecamatan=${encodeURIComponent(kec)}`)).json();
       lastTrenData = res;
@@ -1234,6 +1743,9 @@
       }
 
       renderChartTrenCH(res);
+      if (fokusPeta) {
+        fokusKecamatanDiPeta(kec, true);
+      }
     }
 
     function renderChartTrenCH(data) {
@@ -1368,6 +1880,10 @@
     }
 
     function bukaModalCurahHujan() {
+      if (!authState.isAdmin) {
+        bukaModalLoginAdmin('curah_hujan', 'Login Admin diperlukan untuk menambah atau mengubah periode curah hujan.');
+        return;
+      }
       const nextP = hitungPeriodeBerikutnya();
       document.getElementById('chInputPeriode').value = nextP;
       document.getElementById('linkTemplateCsvCH').href = `/api/curah-hujan/template-csv?periode=${encodeURIComponent(nextP)}`;
@@ -1391,6 +1907,11 @@
     }
 
     async function simpanPeriodeCurahHujan() {
+      if (!authState.isAdmin) {
+        tutupModalCurahHujan();
+        bukaModalLoginAdmin('curah_hujan');
+        return;
+      }
       const btn = document.getElementById('btnSimpanCH');
       btn.disabled = true;
       btn.innerText = 'Menyimpan...';
@@ -1407,7 +1928,7 @@
           fd.append('csv_file', fileInput.files[0]);
           fd.append('periode', document.getElementById('chInputPeriode').value.trim());
           fd.append('keterangan', document.getElementById('chInputKeterangan').value);
-          resp = await fetch('/api/curah-hujan', { method: 'POST', body: fd });
+          resp = await apiFetch('/api/curah-hujan', { method: 'POST', body: fd });
           json = await resp.json();
         } else {
           const periode = document.getElementById('chInputPeriode').value.trim();
@@ -1416,7 +1937,7 @@
             nama_kecamatan: inp.dataset.kec,
             curah_hujan_mm: parseFloat(inp.value || '0')
           }));
-          resp = await fetch('/api/curah-hujan', {
+          resp = await apiFetch('/api/curah-hujan', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ periode, keterangan, items })
@@ -1447,13 +1968,22 @@
     }
 
     async function hapusPeriodeSimulasiAktif() {
+      if (!authState.isAdmin) {
+        bukaModalLoginAdmin('admin_mode');
+        return;
+      }
       const periodeAktif = periodesCH[indexPeriodeCH];
       if (!periodeAktif) return;
-      await fetch(`/api/curah-hujan/${encodeURIComponent(periodeAktif)}`, { method: 'DELETE' });
+      const resp = await apiFetch(`/api/curah-hujan/${encodeURIComponent(periodeAktif)}`, { method: 'DELETE' });
+      if (!resp.ok) {
+        bukaModalLoginAdmin('admin_mode', 'Sesi Admin dibutuhkan untuk menghapus periode curah hujan.');
+        return;
+      }
       await muatTrenCurahHujan();
       await muatCurahHujan();
     }
 
+    terapkanTampilanAuth();
     initLayers();
     muatTES();
     muatBanjir();
