@@ -92,52 +92,74 @@ class WebGisController extends Controller
                 }
                 break;
 
-            case 'banjir':
-                $qBanjir = DB::table('titik_banjirs')->orderByDesc('tahun_kejadian')->orderByDesc('id');
-                if ($req->filled('periode') && $req->input('periode') !== 'all') {
-                    $qBanjir->where('periode', '=', $req->input('periode'));
-                } elseif ($req->filled('tahun') && $req->input('tahun') !== 'all') {
-                    $tahun = (int)$req->input('tahun');
-                    if ($req->input('mode_tahun') === 'kumulatif') {
-                        $qBanjir->where('tahun_kejadian', '<=', $tahun);
-                    } else {
-                        $qBanjir->where('tahun_kejadian', '=', $tahun);
+                case 'banjir':
+                    $qBanjir = DB::table('titik_banjirs')->orderByDesc('tahun_kejadian')->orderByDesc('id');
+                    if ($req->filled('periode') && $req->input('periode') !== 'all') {
+                        $qBanjir->where('periode', '=', $req->input('periode'));
+                    } elseif ($req->filled('tahun') && $req->input('tahun') !== 'all') {
+                        $tahun = (int)$req->input('tahun');
+                        if ($req->input('mode_tahun') === 'kumulatif') {
+                            $qBanjir->where('tahun_kejadian', '<=', $tahun);
+                        } else {
+                            $qBanjir->where('tahun_kejadian', '=', $tahun);
+                        }
                     }
-                }
-                foreach ($qBanjir->get() as $r) {
-                    $features[] = [
-                        'type' => 'Feature',
-                        'geometry' => ['type' => 'Point', 'coordinates' => [(float)$r->lng, (float)$r->lat]],
-                        'properties' => [
-                            'id' => $r->id,
-                            'nama_lokasi' => $r->nama_lokasi,
-                            'kecamatan' => $r->kecamatan,
-                            'tahun_kejadian' => $r->tahun_kejadian,
-                            'periode' => $r->periode,
-                            'tinggi_air_cm' => $r->tinggi_air_cm,
-                            'keterangan' => $r->keterangan,
-                            'status_verifikasi' => $r->status_verifikasi,
-                        ]
-                    ];
-                }
-                break;
-
-            case 'titik-awal':
-                $seenAwal = [];
-                foreach (DB::table('titik_awal_evakuasis')->orderBy('id')->get() as $r) {
-                    $aKey = strtolower(trim((string)$r->nama_titik));
-                    if (isset($seenAwal[$aKey])) continue;
-                    $seenAwal[$aKey] = true;
-                    $features[] = [
-                        'type' => 'Feature',
-                        'geometry' => ['type' => 'Point', 'coordinates' => [(float)$r->lng, (float)$r->lat]],
-                        'properties' => [
-                            'id' => $r->id,
-                            'nama_titik' => $r->nama_titik,
-                        ]
-                    ];
-                }
-                break;
+                    foreach ($qBanjir->get() as $r) {
+                        $geom = !empty($r->geom_json) ? json_decode($r->geom_json, true) : null;
+                        if (!$geom || empty($geom['coordinates'])) {
+                            $lat = (float)$r->lat;
+                            $lng = (float)$r->lng;
+                            // Tukar otomatis jika lat/lng terbalik di database
+                            if ($lat > 0 && $lng < 0) {
+                                [$lat, $lng] = [$lng, $lat];
+                            }
+                            if (abs($lat) < 0.001 && abs($lng) < 0.001) continue;
+                            $geom = ['type' => 'Point', 'coordinates' => [$lng, $lat]];
+                        }
+                        $features[] = [
+                            'type' => 'Feature',
+                            'geometry' => $geom,
+                            'properties' => [
+                                'id' => $r->id,
+                                'nama_lokasi' => $r->nama_lokasi,
+                                'kecamatan' => $r->kecamatan,
+                                'tahun_kejadian' => $r->tahun_kejadian,
+                                'periode' => $r->periode,
+                                'tinggi_air_cm' => $r->tinggi_air_cm,
+                                'keterangan' => $r->keterangan,
+                                'status_verifikasi' => $r->status_verifikasi,
+                            ]
+                        ];
+                    }
+                    break;
+    
+                case 'titik-awal':
+                    $seenAwal = [];
+                    foreach (DB::table('titik_awal_evakuasis')->orderBy('id')->get() as $r) {
+                        $aKey = strtolower(trim((string)$r->nama_titik));
+                        if (isset($seenAwal[$aKey])) continue;
+                        $seenAwal[$aKey] = true;
+    
+                        $geom = !empty($r->geom_json) ? json_decode($r->geom_json, true) : null;
+                        if (!$geom || empty($geom['coordinates'])) {
+                            $lat = (float)$r->lat;
+                            $lng = (float)$r->lng;
+                            if ($lat > 0 && $lng < 0) {
+                                [$lat, $lng] = [$lng, $lat];
+                            }
+                            if (abs($lat) < 0.001 && abs($lng) < 0.001) continue;
+                            $geom = ['type' => 'Point', 'coordinates' => [$lng, $lat]];
+                        }
+                        $features[] = [
+                            'type' => 'Feature',
+                            'geometry' => $geom,
+                            'properties' => [
+                                'id' => $r->id,
+                                'nama_titik' => $r->nama_titik,
+                            ]
+                        ];
+                    }
+                    break;
 
             case 'tes':
                 $seenTes = [];
